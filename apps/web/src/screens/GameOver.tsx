@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { Crown, LogOut, RotateCcw, Star, Hand, Medal } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Confetti } from '../components/Confetti';
 import { ReactionBar } from '../components/Reactions';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
@@ -14,6 +15,7 @@ import { useLang, useT } from '../lib/i18n';
 import { emitAck } from '../lib/socket';
 import { useGame } from '../store/game';
 import { toast } from '../store/toasts';
+import { sfx, vibrate } from '../lib/sound';
 
 const heights: Record<number, string> = { 1: 'h-36', 2: 'h-28', 3: 'h-20' };
 const tones: Record<number, string> = {
@@ -29,6 +31,12 @@ export default function GameOver() {
   const snapshot = useGame((s) => s.snapshot);
   const over = useGame((s) => s.gameOver);
   const [busy, setBusy] = useState(false);
+  const hasResult = Boolean(over);
+  useEffect(() => {
+    if (!hasResult) return;
+    sfx.win();
+    vibrate([60, 40, 60]);
+  }, [hasResult]);
 
   if (!snapshot) return null;
   if (!over) {
@@ -70,6 +78,7 @@ export default function GameOver() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-2">
+      <Confetti />
       <h1 className="mb-8 text-center text-3xl font-bold">{t('over.title')}</h1>
 
       <div className="mb-8 flex items-end justify-center gap-3" data-testid="podium">

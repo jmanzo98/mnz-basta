@@ -44,7 +44,7 @@ export default function Game() {
   // Tic final + anuncios accesibles en umbrales (no cada segundo).
   useEffect(() => {
     if (seconds === null || unlimited) return;
-    if (seconds > 0 && seconds <= 5) sfx.tick();
+    if (seconds > 0 && seconds <= 10) sfx.urgent(seconds);
     if (seconds === 30 || seconds === 10 || seconds === 5) {
       setAnnounce(t('game.secondsLeft', { n: seconds }));
     }

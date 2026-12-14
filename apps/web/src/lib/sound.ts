@@ -54,6 +54,14 @@ export const sfx = {
     tone(988, 0.25, 0.24);
   },
   join: () => tone(740, 0.08),
+  /** Fanfarria de victoria: arpegio ascendente con remate. */
+  win: () => {
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, i * 0.12, 'triangle', 0.08));
+    tone(1047, 0.5, 0.5, 'triangle', 0.08);
+    tone(1319, 0.6, 0.55, 'sine', 0.05);
+  },
+  /** Cuenta final: el tono sube en los últimos 3 segundos. */
+  urgent: (n: number) => tone(n <= 3 ? 1175 : 988, n <= 3 ? 0.14 : 0.08, 0, 'square', 0.05),
 };
 
 export function vibrate(pattern: number | number[]): void {

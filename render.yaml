@@ -10,8 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: ROOM_STORE
-        value: memory
+      # Para que las salas sobrevivan a reinicios, añade en el panel de Render:
+      #   ROOM_STORE=redis  y  REDIS_URL=rediss://…  (Redis gratuito de Upstash)
       - key: DATABASE_URL
         value: file:/tmp/basta.db
       # Orígenes permitidos (coma-separados). Ajusta si tienes otro dominio.

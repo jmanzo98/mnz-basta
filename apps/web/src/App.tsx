@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ConnectionBanner } from './components/ConnectionBanner';
 import { Header } from './components/Header';
+import { ServerWake } from './components/ServerWake';
 import { Toaster } from './components/ui/Toaster';
 import { initConnection } from './lib/connection';
 import { useT } from './lib/i18n';
@@ -23,6 +24,7 @@ export default function App() {
       >
         {t('nav.skip')}
       </a>
+      <ServerWake />
       <ConnectionBanner />
       <Header />
       <div id="main">

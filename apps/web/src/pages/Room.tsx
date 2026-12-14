@@ -1,24 +1,30 @@
-import { RoomCodeSchema } from '@basta/shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { LIMITS, RoomCodeSchema, type GuestProfile } from '@basta/shared';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { AvatarPicker } from '../components/AvatarPicker';
+import { Logo } from '../components/Header';
 import { FloatingReactions } from '../components/Reactions';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Skeleton } from '../components/ui/Skeleton';
+import { api } from '../lib/api';
+import { loadProfile, saveProfileLocal } from '../lib/guest';
 import { errorMessage, getSession, joinRoom, leaveRoom } from '../lib/connection';
 import { useT } from '../lib/i18n';
-import Countdown from '../screens/Countdown';
-import Game from '../screens/Game';
-import GameOver from '../screens/GameOver';
-import LetterDraw from '../screens/LetterDraw';
 import Lobby from '../screens/Lobby';
-import Results from '../screens/Results';
-import Validation from '../screens/Validation';
 import { useGame } from '../store/game';
 import { toast } from '../store/toasts';
 
-type Status = 'joining' | 'ready' | 'password';
+// Las pantallas de partida se descargan al llegar a ellas: el inicio y el lobby pesan menos.
+const Countdown = lazy(() => import('../screens/Countdown'));
+const Game = lazy(() => import('../screens/Game'));
+const GameOver = lazy(() => import('../screens/GameOver'));
+const LetterDraw = lazy(() => import('../screens/LetterDraw'));
+const Results = lazy(() => import('../screens/Results'));
+const Validation = lazy(() => import('../screens/Validation'));
+
+type Status = 'joining' | 'ready' | 'password' | 'invite';
 
 export default function Room() {
   const t = useT();
@@ -32,6 +38,8 @@ export default function Room() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [wasIn, setWasIn] = useState(false);
+  const [profile, setProfile] = useState<GuestProfile>(loadProfile);
+  const [nickError, setNickError] = useState<string>();
 
   async function attempt(pw?: string) {
     if (!code) return;
@@ -60,6 +68,11 @@ export default function Room() {
       return;
     }
     if (current) leaveRoom();
+    // Visitante nuevo (sin apodo): primero se presenta, después entra.
+    if (!loadProfile().nickname.trim()) {
+      setStatus('invite');
+      return;
+    }
     // Tras recargar, la contraseña vive en sessionStorage para reentrar sin pedirla.
     const session = getSession();
     void attempt(session?.code === code ? session.password : undefined);
@@ -76,6 +89,65 @@ export default function Room() {
   }, [kicked, navigate]);
 
   if (!code) return null;
+
+  if (status === 'invite') {
+    const submit = (e: FormEvent) => {
+      e.preventDefault();
+      const nickname = profile.nickname.trim();
+      if (!nickname) {
+        setNickError(t('home.nicknameRequired'));
+        return;
+      }
+      const next = { ...profile, nickname };
+      saveProfileLocal(next);
+      api.saveProfile(next).catch(() => undefined);
+      setStatus('joining');
+      void attempt();
+    };
+    return (
+      <main className="mx-auto max-w-sm px-4 pb-10 pt-8" data-testid="invite-screen">
+        <div className="mb-6 text-center">
+          <Logo className="text-5xl" />
+        </div>
+        <Card>
+          <form onSubmit={submit} className="space-y-5">
+            <div>
+              <h1 className="text-lg font-bold">{t('invite.title')}</h1>
+              <p className="mt-1 text-sm text-muted">{t('invite.hint', { code })}</p>
+            </div>
+            <Input
+              label={t('home.nickname')}
+              data-testid="invite-nickname"
+              maxLength={LIMITS.nicknameMax}
+              autoComplete="nickname"
+              autoFocus
+              value={profile.nickname}
+              error={nickError}
+              onChange={(e) => {
+                setProfile({ ...profile, nickname: e.target.value });
+                if (nickError) setNickError(undefined);
+              }}
+            />
+            <AvatarPicker
+              selectedId={profile.avatarId}
+              onSelect={(avatarId) => setProfile({ ...profile, avatarId })}
+            />
+            <Button type="submit" size="lg" className="w-full" data-testid="invite-join">
+              {t('invite.join')}
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full"
+              data-testid="invite-home"
+              onClick={() => navigate('/')}
+            >
+              {t('invite.other')}
+            </Button>
+          </form>
+        </Card>
+      </main>
+    );
+  }
 
   if (status === 'password') {
     const submit = (e: FormEvent) => {
@@ -132,7 +204,9 @@ export default function Room() {
 
   return (
     <div data-testid={`phase-${snapshot.phase}`} data-phase={snapshot.phase}>
-      <PhaseScreen phase={snapshot.phase} />
+      <Suspense fallback={null}>
+        <PhaseScreen phase={snapshot.phase} />
+      </Suspense>
       <FloatingReactions />
     </div>
   );

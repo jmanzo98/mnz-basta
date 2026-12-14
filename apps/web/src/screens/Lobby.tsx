@@ -1,8 +1,18 @@
-import { Check, Copy, Crown, LogOut, MessageCircle, Settings2, Shield, UserX } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Check,
+  Copy,
+  Crown,
+  QrCode,
+  LogOut,
+  MessageCircle,
+  Settings2,
+  Shield,
+  UserX,
+} from 'lucide-react';
+import { useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chat } from '../components/Chat';
-import { SettingsForm } from '../components/settings/SettingsForm';
+import { ShareModal } from '../components/ShareModal';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -21,6 +31,10 @@ import { cn } from '../lib/cn';
 import { selectSelf, useGame } from '../store/game';
 import { toast } from '../store/toasts';
 
+const SettingsForm = lazy(() =>
+  import('../components/settings/SettingsForm').then((m) => ({ default: m.SettingsForm })),
+);
+
 export default function Lobby() {
   const t = useT();
   const navigate = useNavigate();
@@ -33,6 +47,7 @@ export default function Lobby() {
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   if (!snapshot) return null;
   const self = selectSelf(snapshot);
@@ -86,6 +101,13 @@ export default function Lobby() {
 
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-6 px-4 pb-24 pt-2 lg:grid-cols-[1fr_340px]">
+      <ShareModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        link={link}
+        code={snapshot.code}
+        roomName={s.name}
+      />
       <div className="space-y-6">
         <Card className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
@@ -111,6 +133,14 @@ export default function Lobby() {
                 <Copy className="h-4 w-4" aria-hidden />
               )}
               {t('lobby.copyLink')}
+            </Button>
+            <Button
+              variant="secondary"
+              data-testid="lobby-invite"
+              onClick={() => setShareOpen(true)}
+            >
+              <QrCode className="h-4 w-4" aria-hidden />
+              {t('share.button')}
             </Button>
             {isHost && (
               <Button
@@ -291,7 +321,9 @@ export default function Lobby() {
       >
         {draft && (
           <div className="space-y-4">
-            <SettingsForm value={draft} onChange={setDraft} existingPassword={s.hasPassword} />
+            <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-border" />}>
+              <SettingsForm value={draft} onChange={setDraft} existingPassword={s.hasPassword} />
+            </Suspense>
             <div className="flex justify-end">
               <Button
                 data-testid="settings-save"

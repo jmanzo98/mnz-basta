@@ -1,5 +1,5 @@
 /* Service worker simple: cache de assets estáticos. Nunca intercepta API ni sockets. */
-const CACHE = 'basta-static-v2';
+const CACHE = 'basta-static-v3';
 const SHELL = ['/', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

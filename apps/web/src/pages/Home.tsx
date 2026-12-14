@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { Logo } from '../components/Header';
+import { InstallPrompt } from '../components/InstallPrompt';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
@@ -100,6 +101,7 @@ export default function Home() {
         <Logo className="text-6xl sm:text-7xl" />
         <p className="mx-auto mt-3 max-w-md text-muted">{t('home.tagline')}</p>
       </div>
+      <InstallPrompt />
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_1fr]">
         <Card className="space-y-5 self-start">
