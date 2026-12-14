@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model GuestProfile {
+  guestId     String   @id
+  nickname    String
+  avatar      String
+  gamesPlayed Int      @default(0)
+  wins        Int      @default(0)
+  totalScore  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sets        CategorySet[]
+}
+
+model CategorySet {
+  id         Int          @id @default(autoincrement())
+  guestId    String
+  name       String
+  categories String
+  createdAt  DateTime     @default(now())
+  guest      GuestProfile @relation(fields: [guestId], references: [guestId], onDelete: Cascade)
+
+  @@unique([guestId, name])
+}

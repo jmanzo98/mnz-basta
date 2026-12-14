@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: mnz-basta-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ROOM_STORE
+        value: memory
+      - key: DATABASE_URL
+        value: file:/tmp/basta.db
+      # Orígenes permitidos (coma-separados). Ajusta si tienes otro dominio.
+      - key: CLIENT_ORIGIN
+        value: https://mnz-basta.vercel.app,https://basta-juego-eight.vercel.app

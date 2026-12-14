@@ -1,0 +1,213 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type {
+  GameOver,
+  RoomSettingsPatch,
+  RoomSnapshot,
+  RoundResults,
+  VoteState,
+} from '@basta/shared';
+import { answerFor, startServer, type Client, type TestServer } from './helpers';
+
+let srv: TestServer;
+beforeEach(async () => {
+  srv = await startServer();
+});
+afterEach(async () => {
+  await srv.stop();
+});
+
+const three = (cats = 3): RoomSettingsPatch => ({
+  categories: [
+    { id: 'name', label: 'Nombre', custom: false },
+    { id: 'animal', label: 'Animal', custom: false },
+    { id: 'color', label: 'Color', custom: false },
+    { id: 'thing', label: 'Cosa', custom: false },
+  ].slice(0, cats),
+  roundSeconds: null,
+  end: { mode: 'rounds', rounds: 2 },
+});
+
+async function lobby(settings = three()) {
+  const host = await srv.client('Ana');
+  const code = await host.create(settings);
+  const b = await srv.client('Beto');
+  const c = await srv.client('Carla');
+  expect((await b.join(code)).ok).toBe(true);
+  expect((await c.join(code)).ok).toBe(true);
+  expect((await b.emit('player:ready', { ready: true })).ok).toBe(true);
+  expect((await c.emit('player:ready', { ready: true })).ok).toBe(true);
+  return { host, b, c, code, all: [host, b, c] };
+}
+
+async function fill(client: Client, idx: number, state: RoomSnapshot, dupFirst = false) {
+  const letter = state.letter as string;
+  const answers: Record<string, string> = {};
+  state.settings.categories.forEach((cat, i) => {
+    answers[cat.id] = dupFirst && i === 0 ? `${letter}igual` : answerFor(letter, idx, i);
+  });
+  return client.emit('round:updateAnswers', { round: state.round, answers });
+}
+
+async function voteAllUp(client: Client, vs: VoteState) {
+  for (const e of vs.entries) {
+    if (e.playerId === client.id || e.auto.status === 'invalid') continue;
+    const r = await client.emit('vote:cast', {
+      targetPlayerId: e.playerId,
+      categoryId: e.categoryId,
+      approve: true,
+    });
+    expect(r.ok).toBe(true);
+  }
+}
+
+describe('partida completa', () => {
+  it('3 jugadores, 2 rondas (BASTA + fin de tiempo), votación, resultados, podio y revancha', async () => {
+    const { host, b, c, all } = await lobby();
+    expect((await host.emit('game:start')).ok).toBe(true);
+
+    // ── Ronda 1: BASTA ──
+    const states = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    const letter1 = states[0]?.letter as string;
+    expect(letter1).toBeTruthy();
+    await Promise.all(all.map((x, i) => fill(x, i, states[i] as RoomSnapshot, i > 0)));
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    await Promise.all(all.map((x) => x.waitFor('round:stopped')));
+    await Promise.all(all.map((x) => x.waitPhase('VALIDATING', 1)));
+    const vstates = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 1)),
+    );
+    expect(vstates[0]?.entries).toHaveLength(9);
+    // La primera categoría de B y C es repetida.
+    const dup = vstates[0]?.entries.filter((e) => e.categoryId === 'name' && e.repeated);
+    expect(dup?.map((e) => e.playerId).sort()).toEqual([b.id, c.id].sort());
+    await Promise.all(all.map((x, i) => voteAllUp(x, vstates[i] as VoteState)));
+
+    const r1 = await host.waitFor<RoundResults>('round:results', (r) => r.round === 1);
+    const byPlayer = Object.fromEntries(r1.scores.map((s) => [s.playerId, s]));
+    expect(byPlayer[host.id]?.categoryPoints).toBe(30);
+    expect(byPlayer[host.id]?.stopAdjustment).toBe(5);
+    expect(byPlayer[host.id]?.total).toBe(35);
+    expect(byPlayer[b.id]?.total).toBe(25); // 5 (repetida) + 10 + 10
+    expect(byPlayer[c.id]?.total).toBe(25);
+    expect(r1.totals[host.id]).toBe(35);
+
+    // ── Ronda 2: fin de tiempo (se avanza sola tras los resultados) ──
+    const s2 = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 2)));
+    const letter2 = s2[0]?.letter as string;
+    expect(letter2).not.toBe(letter1);
+    // solo A llena; el resto queda vacío
+    await fill(host, 0, s2[0] as RoomSnapshot);
+    expect((await b.emit('round:stop')).ok).toBe(false); // B no llenó nada
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    const v2 = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 2)),
+    );
+    expect(v2[0]?.entries).toHaveLength(3);
+    await Promise.all(all.map((x, i) => voteAllUp(x, v2[i] as VoteState)));
+
+    const over = await host.waitFor<GameOver>('game:over');
+    expect(over.ranking[0]).toMatchObject({ playerId: host.id, rank: 1 });
+    expect(over.ranking).toHaveLength(3);
+    expect(over.stats.mostStops).toEqual({ playerId: host.id, count: 2 });
+
+    // Las letras no se repiten.
+    const letters = host.log
+      .filter((l) => l.event === 'round:letter')
+      .map((l) => (l.data as { letter: string }).letter);
+    expect(new Set(letters).size).toBe(letters.length);
+
+    // ── Revancha ──
+    expect((await b.emit('game:start')).ok).toBe(false); // solo el anfitrión
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const lobbyAgain = await host.waitPhase('LOBBY');
+    expect(lobbyAgain.players.every((p) => p.score === 0)).toBe(true);
+  });
+
+  it('el fin de tiempo cierra la ronda sin BASTA', async () => {
+    const h = await srv.client('Hugo');
+    const code = await h.create({ ...three(3), roundSeconds: 30 });
+    const p = await srv.client('Paco');
+    await p.join(code);
+    await p.emit('player:ready', { ready: true });
+    await h.emit('game:start');
+    const t0 = Date.now();
+    await h.waitPhase('VALIDATING', 1);
+    expect(Date.now() - t0).toBeLessThan(5000);
+  });
+
+  it('no filtra respuestas ajenas antes de la validación', async () => {
+    const { host, b, all } = await lobby();
+    await host.emit('game:start');
+    const [sa] = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    await fill(b, 1, sa as RoomSnapshot);
+    await host.waitFor('room:patch', (p: { players: { id: string; filledCount: number }[] }) =>
+      p.players.some((pl) => pl.id === b.id && pl.filledCount === 3),
+    );
+    const serialized = JSON.stringify(host.log.filter((l) => l.event !== 'chat:message'));
+    expect(serialized).not.toContain('p1c0');
+    expect(host.count('vote:state')).toBe(0);
+    expect(host.state?.myAnswers).toEqual({});
+  });
+
+  it('BASTA exige todas las categorías llenas y las respuestas tardías se rechazan', async () => {
+    const { host, all } = await lobby();
+    await host.emit('game:start');
+    const [sa] = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    const half = await host.emit('round:updateAnswers', {
+      round: 1,
+      answers: { name: `${sa?.letter}x` },
+    });
+    expect(half.ok).toBe(true);
+    const r = await host.emit('round:stop');
+    expect(r).toMatchObject({ ok: false, code: 'NOT_ALL_FILLED' });
+    await fill(host, 0, sa as RoomSnapshot);
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    await host.waitPhase('VALIDATING', 1);
+    await new Promise((r2) => setTimeout(r2, 120));
+    const late = await host.emit('round:updateAnswers', { round: 1, answers: { name: 'tarde' } });
+    expect(late).toMatchObject({ ok: false, code: 'INVALID_PHASE' });
+  });
+
+  it('el anfitrión desempata y solo en caso de empate', async () => {
+    const { host, b, c, all } = await lobby(three(3));
+    await host.emit('game:start');
+    const states = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    await Promise.all(all.map((x, i) => fill(x, i, states[i] as RoomSnapshot)));
+    await host.emit('round:stop');
+    const vs = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 1)),
+    );
+    // Entrada de C: B vota 👍, A (host) vota 👎 → empate.
+    const target = { targetPlayerId: c.id, categoryId: 'name' };
+    expect((await host.emit('vote:hostOverride', { ...target, approve: false })).ok).toBe(true);
+    expect((await b.emit('vote:hostOverride', { ...target, approve: true })).ok).toBe(false);
+    await b.emit('vote:cast', { ...target, approve: true });
+    await host.emit('vote:cast', { ...target, approve: false });
+    // Con 1 a favor y 1 en contra, el override del host (rechazar) decide.
+    for (const [x, v] of [
+      [host, vs[0]],
+      [b, vs[1]],
+      [c, vs[2]],
+    ] as const) {
+      for (const e of v?.entries ?? []) {
+        if (e.playerId === x.id || (e.playerId === c.id && e.categoryId === 'name')) continue;
+        await x.emit('vote:cast', {
+          targetPlayerId: e.playerId,
+          categoryId: e.categoryId,
+          approve: true,
+        });
+      }
+    }
+    const res = await host.waitFor<RoundResults>('round:results');
+    const cScore = res.scores.find((s) => s.playerId === c.id);
+    expect(cScore?.answers.name?.valid).toBe(false);
+    expect(cScore?.answers.name?.points).toBe(0);
+    // Los autores no votan su propia respuesta.
+    const self = await c.emit('vote:cast', {
+      targetPlayerId: c.id,
+      categoryId: 'name',
+      approve: true,
+    });
+    expect(self.ok).toBe(false);
+  });
+});

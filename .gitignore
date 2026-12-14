@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.env
+*.db
+*.db-journal
+playwright-report
+test-results
+.turbo
+.vite
+.vercel
+
+.vercel
+shots

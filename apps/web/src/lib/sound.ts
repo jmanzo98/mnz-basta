@@ -1,0 +1,63 @@
+import { useUi } from '../store/ui';
+
+let ctx: AudioContext | null = null;
+
+function audio(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  ctx ??= new Ctor();
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  return ctx;
+}
+
+function tone(
+  freq: number,
+  duration: number,
+  delay = 0,
+  type: OscillatorType = 'sine',
+  gain = 0.07,
+) {
+  if (!useUi.getState().sound) return;
+  const c = audio();
+  if (!c) return;
+  const start = c.currentTime + delay;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(gain, start + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.connect(g).connect(c.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+}
+
+/** Efectos cortos y opcionales (se silencian con el botón de sonido). */
+export const sfx = {
+  letter: () => {
+    tone(523, 0.12);
+    tone(659, 0.12, 0.12);
+    tone(784, 0.22, 0.24);
+  },
+  tick: () => tone(880, 0.06, 0, 'square', 0.04),
+  stop: () => {
+    tone(220, 0.25, 0, 'sawtooth', 0.08);
+    tone(165, 0.35, 0.2, 'sawtooth', 0.08);
+  },
+  result: () => {
+    tone(659, 0.12);
+    tone(784, 0.12, 0.12);
+    tone(988, 0.25, 0.24);
+  },
+  join: () => tone(740, 0.08),
+};
+
+export function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
+}

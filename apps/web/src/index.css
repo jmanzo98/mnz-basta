@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 250 250 249; /* #FAFAF9 */
+  --surface: 255 255 255; /* #FFFFFF */
+  --border: 231 229 228; /* #E7E5E4 */
+  --text: 28 25 23; /* #1C1917 */
+  --muted: 120 113 108; /* #78716C */
+  --accent: 79 70 229; /* #4F46E5 */
+  --success: 22 163 74; /* #16A34A */
+  --danger: 220 38 38; /* #DC2626 */
+  --warning: 217 119 6; /* #D97706 */
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 15 15 16; /* #0F0F10 */
+  --surface: 24 24 27; /* #18181B */
+  --border: 39 39 42; /* #27272A */
+  --text: 244 244 245; /* #F4F4F5 */
+  --muted: 161 161 170; /* #A1A1AA */
+  --accent: 129 140 248; /* #818CF8 */
+  --success: 74 222 128; /* #4ADE80 */
+  --danger: 248 113 113; /* #F87171 */
+  --warning: 251 191 36; /* #FBBF24 */
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-bg;
+  }
+  /* El texto sobre el color de acento/estado usa blanco (claro) u oscuro (oscuro) para mantener contraste AA */
+  .on-accent {
+    color: rgb(var(--bg));
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-border bg-surface shadow-soft;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-medium;
+  }
+}
+
+.sr-only-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes float-up {
+  from {
+    transform: translateY(0) scale(0.8);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-220px) scale(1.4);
+    opacity: 0;
+  }
+}
+.float-up {
+  animation: float-up 2.2s ease-out forwards;
+}
+
+@keyframes skeleton {
+  50% {
+    opacity: 0.5;
+  }
+}
+.skeleton {
+  @apply rounded-xl bg-border;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+
+/* Contraste AA del texto pequeño en modo claro (los tokens base se conservan para fondos/bordes). */
+:root:not(.dark) .text-success {
+  color: rgb(21 128 61); /* #15803D */
+}
+:root:not(.dark) .text-warning {
+  color: rgb(180 83 9); /* #B45309 */
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-row-in {
+  animation: row-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+/* Ambiente: resplandor suave de acento detrás del contenido */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 28rem at 15% -10%, rgb(var(--accent) / 0.1), transparent 60%),
+    radial-gradient(50rem 24rem at 100% 0%, rgb(var(--danger) / 0.06), transparent 60%);
+}
+
+@keyframes letter-pop {
+  0% {
+    transform: scale(0.6) rotate(-6deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+.animate-letter-pop {
+  animation: letter-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}

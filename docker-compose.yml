@@ -1,0 +1,29 @@
+services:
+  server:
+    build: { context: ., dockerfile: apps/server/Dockerfile }
+    environment:
+      PORT: 3001
+      CLIENT_ORIGIN: http://localhost:8080
+      ROOM_STORE: ${ROOM_STORE:-memory}
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: info
+    volumes: [basta-data:/data]
+    ports: ['3001:3001']
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_SERVER_URL: ${PUBLIC_SERVER_URL:-http://localhost:3001}
+    depends_on: [server]
+    ports: ['8080:80']
+
+  # Opcional: docker compose --profile redis up   (y ROOM_STORE=redis)
+  redis:
+    image: redis:7-alpine
+    profiles: [redis]
+    ports: ['6379:6379']
+
+volumes:
+  basta-data:

@@ -1,0 +1,114 @@
+[
+  {
+    "id": "zorro",
+    "nombre": "Zorro",
+    "color": "#FDE68A",
+    "archivo": "svg/01-zorro.svg",
+    "archivoTransparente": "svg-transparente/01-zorro-transparente.svg"
+  },
+  {
+    "id": "gato",
+    "nombre": "Gato",
+    "color": "#DDD6FE",
+    "archivo": "svg/02-gato.svg",
+    "archivoTransparente": "svg-transparente/02-gato-transparente.svg"
+  },
+  {
+    "id": "panda",
+    "nombre": "Panda",
+    "color": "#BAE6FD",
+    "archivo": "svg/03-panda.svg",
+    "archivoTransparente": "svg-transparente/03-panda-transparente.svg"
+  },
+  {
+    "id": "rana",
+    "nombre": "Rana",
+    "color": "#FEF08A",
+    "archivo": "svg/04-rana.svg",
+    "archivoTransparente": "svg-transparente/04-rana-transparente.svg"
+  },
+  {
+    "id": "buho",
+    "nombre": "Búho",
+    "color": "#FED7AA",
+    "archivo": "svg/05-buho.svg",
+    "archivoTransparente": "svg-transparente/05-buho-transparente.svg"
+  },
+  {
+    "id": "conejo",
+    "nombre": "Conejo",
+    "color": "#FBCFE8",
+    "archivo": "svg/06-conejo.svg",
+    "archivoTransparente": "svg-transparente/06-conejo-transparente.svg"
+  },
+  {
+    "id": "oso",
+    "nombre": "Oso",
+    "color": "#A7F3D0",
+    "archivo": "svg/07-oso.svg",
+    "archivoTransparente": "svg-transparente/07-oso-transparente.svg"
+  },
+  {
+    "id": "pinguino",
+    "nombre": "Pingüino",
+    "color": "#C7D2FE",
+    "archivo": "svg/08-pinguino.svg",
+    "archivoTransparente": "svg-transparente/08-pinguino-transparente.svg"
+  },
+  {
+    "id": "mapache",
+    "nombre": "Mapache",
+    "color": "#FDE047",
+    "archivo": "svg/09-mapache.svg",
+    "archivoTransparente": "svg-transparente/09-mapache-transparente.svg"
+  },
+  {
+    "id": "pulpo",
+    "nombre": "Pulpo",
+    "color": "#A5F3FC",
+    "archivo": "svg/10-pulpo.svg",
+    "archivoTransparente": "svg-transparente/10-pulpo-transparente.svg"
+  },
+  {
+    "id": "dinosaurio",
+    "nombre": "Dinosaurio",
+    "color": "#FED7AA",
+    "archivo": "svg/11-dinosaurio.svg",
+    "archivoTransparente": "svg-transparente/11-dinosaurio-transparente.svg"
+  },
+  {
+    "id": "unicornio",
+    "nombre": "Unicornio",
+    "color": "#E9D5FF",
+    "archivo": "svg/12-unicornio.svg",
+    "archivoTransparente": "svg-transparente/12-unicornio-transparente.svg"
+  },
+  {
+    "id": "perro",
+    "nombre": "Perro",
+    "color": "#BFDBFE",
+    "archivo": "svg/13-perro.svg",
+    "archivoTransparente": "svg-transparente/13-perro-transparente.svg"
+  },
+  {
+    "id": "tortuga",
+    "nombre": "Tortuga",
+    "color": "#FECDD3",
+    "archivo": "svg/14-tortuga.svg",
+    "archivoTransparente": "svg-transparente/14-tortuga-transparente.svg"
+  },
+  {
+    "id": "robot",
+    "nombre": "Robot",
+    "color": "#D9F99D",
+    "archivo": "svg/15-robot.svg",
+    "archivoTransparente": "svg-transparente/15-robot-transparente.svg"
+  },
+  {
+    "id": "fantasmita",
+    "nombre": "Fantasmita",
+    "color": "#DDD6FE",
+    "archivo": "svg/16-fantasmita.svg",
+    "archivoTransparente": "svg-transparente/16-fantasmita-transparente.svg"
+  }
+]
