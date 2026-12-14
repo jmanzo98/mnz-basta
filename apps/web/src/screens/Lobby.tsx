@@ -236,12 +236,14 @@ export default function Lobby() {
             time: s.roundSeconds === null ? '∞' : `${s.roundSeconds}s`,
             end:
               s.end.mode === 'rounds'
-                ? t('settings.previewRounds', { n: s.end.rounds })
+                ? t(s.end.rounds === 1 ? 'settings.previewRound' : 'settings.previewRounds', {
+                    n: s.end.rounds,
+                  })
                 : t('settings.previewPoints', { n: s.end.targetPoints }),
           })}
         </Card>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 pr-20 lg:pr-0">
           {self?.role === 'player' ? (
             <Button
               size="lg"

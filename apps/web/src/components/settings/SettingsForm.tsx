@@ -363,7 +363,9 @@ export function SettingsForm({ value, onChange, existingPassword = false }: Prop
                 (unlimited ? t('settings.noLimit') : `${value.roundSeconds}s`) +
                 ' · ' +
                 (value.end.mode === 'rounds'
-                  ? t('settings.previewRounds', { n: value.end.rounds })
+                  ? t(value.end.rounds === 1 ? 'settings.previewRound' : 'settings.previewRounds', {
+                      n: value.end.rounds,
+                    })
                   : t('settings.previewPoints', { n: value.end.targetPoints }))
               }
             />
