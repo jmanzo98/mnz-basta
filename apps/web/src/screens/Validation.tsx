@@ -16,7 +16,12 @@ import { emitAck } from '../lib/socket';
 import { useGame } from '../store/game';
 import { toast } from '../store/toasts';
 
-type Choice = { target: string; category: string; approve: boolean };
+type Choice = { entry: VoteEntry; approve: boolean };
+
+/** Sufijo estable para ids de prueba: jugador-categoría (abierta) o categoría-palabra (anónima). */
+export function entryTag(e: VoteEntry): string {
+  return e.playerId ? `${e.playerId}-${e.categoryId}` : e.key.replace(/[^\p{L}\p{N}]+/gu, '-');
+}
 
 export default function Validation() {
   const t = useT();
@@ -42,26 +47,26 @@ export default function Validation() {
   }
 
   const isHost = snapshot.hostId === snapshot.selfId;
+  // Anónima: todo en una sola pantalla (cada palabra una vez) y se vota a la vez, sin carrusel.
+  const anonymous = snapshot.settings.voteMode === 'anonymous';
   const categories = vote.categories;
   const current = Math.min(index, Math.max(0, categories.length - 1));
   const pending = vote.entries.filter(
-    (e) =>
-      e.playerId !== snapshot.selfId &&
-      e.auto.status !== 'empty' &&
-      e.auto.status !== 'invalid' &&
-      e.myVote === null,
+    (e) => !e.mine && e.auto.status !== 'empty' && e.auto.status !== 'invalid' && e.myVote === null,
   ).length;
 
   async function send(kind: 'vote:cast' | 'vote:hostOverride', c: Choice) {
+    const { entry } = c;
     const res = await emitAck(kind, {
-      targetPlayerId: c.target,
-      categoryId: c.category,
+      key: entry.key,
+      // Servidores anteriores votan por jugador + categoría (solo existe la votación abierta).
+      ...(entry.playerId ? { targetPlayerId: entry.playerId, categoryId: entry.categoryId } : {}),
       approve: c.approve,
     });
     if (!res.ok) toast.error(errorMessage(res));
   }
 
-  const shown = isDesktop ? categories : categories.slice(current, current + 1);
+  const shown = isDesktop || anonymous ? categories : categories.slice(current, current + 1);
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-2">
@@ -85,7 +90,16 @@ export default function Validation() {
         />
       </div>
 
-      {!isDesktop && categories.length > 1 && (
+      {anonymous && (
+        <p
+          className="mb-4 rounded-[10px] border-2 border-dashed border-border px-3 py-2 text-sm text-muted"
+          data-testid="vote-anonymous-hint"
+        >
+          {t('vote.anonymousHint')}
+        </p>
+      )}
+
+      {!isDesktop && !anonymous && categories.length > 1 && (
         <div className="mb-3 flex items-center justify-between" data-testid="vote-carousel-nav">
           <Button
             variant="secondary"
@@ -116,6 +130,7 @@ export default function Validation() {
       <div className="space-y-4">
         {shown.map((cat) => {
           const rows = vote.entries.filter((e) => e.categoryId === cat.id);
+          if (anonymous && rows.length === 0) return null;
           return (
             <section
               key={cat.id}
@@ -130,24 +145,12 @@ export default function Validation() {
                 {rows.map((e, i) => (
                   <EntryRow
                     index={i}
-                    key={`${e.playerId}-${e.categoryId}`}
+                    key={e.key}
                     entry={e}
-                    isSelf={e.playerId === snapshot.selfId}
+                    anonymous={anonymous}
                     isHost={isHost}
-                    onVote={(approve) =>
-                      void send('vote:cast', {
-                        target: e.playerId,
-                        category: e.categoryId,
-                        approve,
-                      })
-                    }
-                    onOverride={(approve) =>
-                      void send('vote:hostOverride', {
-                        target: e.playerId,
-                        category: e.categoryId,
-                        approve,
-                      })
-                    }
+                    onVote={(approve) => void send('vote:cast', { entry: e, approve })}
+                    onOverride={(approve) => void send('vote:hostOverride', { entry: e, approve })}
                   />
                 ))}
               </ul>
@@ -179,23 +182,26 @@ function reasonChips(entry: VoteEntry, t: ReturnType<typeof useT>) {
 function EntryRow({
   index,
   entry,
-  isSelf,
+  anonymous,
   isHost,
   onVote,
   onOverride,
 }: {
   index: number;
   entry: VoteEntry;
-  isSelf: boolean;
+  anonymous: boolean;
   isHost: boolean;
   onVote: (approve: boolean) => void;
   onOverride: (approve: boolean) => void;
 }) {
   const t = useT();
-  const player = useGame((s) => s.snapshot?.players.find((p) => p.id === entry.playerId));
+  const player = useGame((s) =>
+    entry.playerId ? s.snapshot?.players.find((p) => p.id === entry.playerId) : undefined,
+  );
+  const isSelf = entry.mine;
   const empty = entry.auto.status === 'empty';
   const votable = !empty && entry.auto.status !== 'invalid';
-  const key = `${entry.playerId}-${entry.categoryId}`;
+  const key = entryTag(entry);
   const chips = reasonChips(entry, t);
   const showOverride = isHost && !empty && entry.outcome === 'tie' && entry.up + entry.down > 0;
   const decided = entry.up + entry.down > 0 && entry.outcome !== 'tie';
@@ -208,15 +214,25 @@ function EntryRow({
 
   return (
     <li
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3',
+        !anonymous && 'sm:grid-cols-[9rem_minmax(0,1fr)_auto]',
+      )}
       data-testid={`vote-entry-${key}`}
       data-outcome={entry.outcome}
     >
-      <div className="order-1 flex min-w-0 items-center gap-2">
-        {player && <Avatar avatarId={player.avatarId} size={32} />}
-        <span className="truncate text-sm font-bold">{player?.nickname ?? '?'}</span>
-      </div>
-      <div className="order-3 col-span-2 min-w-0 sm:order-2 sm:col-span-1">
+      {!anonymous && (
+        <div className="order-1 flex min-w-0 items-center gap-2">
+          {player && <Avatar avatarId={player.avatarId} size={32} />}
+          <span className="truncate text-sm font-bold">{player?.nickname ?? '?'}</span>
+        </div>
+      )}
+      <div
+        className={cn(
+          'min-w-0',
+          anonymous ? 'order-1' : 'order-3 col-span-2 sm:order-2 sm:col-span-1',
+        )}
+      >
         <p
           className={cn(
             'hand break-words text-[1.75rem] leading-none',
@@ -266,9 +282,13 @@ function EntryRow({
         )}
       </div>
       {votable && (
-        <div className="order-2 flex items-center gap-1.5 sm:order-3">
+        <div
+          className={cn('flex items-center gap-1.5', anonymous ? 'order-2' : 'order-2 sm:order-3')}
+        >
           {isSelf ? (
-            <span className="text-xs text-muted">{t('vote.yours')}</span>
+            <span className="text-xs text-muted" data-testid={`vote-mine-${key}`}>
+              {t('vote.yours')}
+            </span>
           ) : (
             <>
               <button
@@ -309,7 +329,10 @@ function EntryRow({
       )}
       {showOverride && (
         <div
-          className="order-5 col-span-2 flex flex-wrap items-center justify-end gap-2 sm:col-span-3"
+          className={cn(
+            'order-5 col-span-2 flex flex-wrap items-center justify-end gap-2',
+            !anonymous && 'sm:col-span-3',
+          )}
           data-testid={`override-${key}`}
         >
           <span className="text-xs text-warning">{t('vote.tie')}</span>

@@ -1,6 +1,7 @@
 import {
   autoValidateAnswers,
   groupAnswers,
+  normalizeWord,
   tallyVotes,
   type AutoValidation,
   type PlayerPublic,
@@ -117,19 +118,91 @@ export function buildEntries(room: RoomState): InternalEntry[] {
   return entries;
 }
 
-export function buildVoteState(room: RoomState, viewerId: string): VoteState {
-  const parts = participants(room);
-  const entries: VoteEntry[] = buildEntries(room).map((e) => {
-    const key = voteKey(e.playerId, e.categoryId);
-    const votes = room.votes[key] ?? {};
-    const eligible = parts.filter((p) => p.id !== e.playerId).map((p) => p.id);
-    const tally = tallyVotes(votes, eligible);
-    return {
-      playerId: e.playerId,
+/**
+ * Lo que se vota: una respuesta de un jugador (votación abierta) o una palabra con todos los
+ * que la escribieron (anónima). Los votos y el desempate se guardan por `key`.
+ */
+export interface VoteUnit {
+  key: string;
+  categoryId: string;
+  /** Autores: uno en votación abierta; todos los que pusieron esa palabra en la anónima. */
+  members: string[];
+  answer: string;
+  auto: AutoValidation;
+  repeated: boolean;
+  voteable: boolean;
+}
+
+const SEVERITY: Record<AutoValidation['status'], number> = {
+  ok: 0,
+  suspicious: 1,
+  invalid: 2,
+  empty: 3,
+};
+
+export function buildUnits(room: RoomState): VoteUnit[] {
+  const entries = buildEntries(room);
+  if (room.settings.voteMode !== 'anonymous') {
+    return entries.map((e) => ({
+      key: voteKey(e.playerId, e.categoryId),
       categoryId: e.categoryId,
+      members: [e.playerId],
       answer: e.answer,
       auto: e.auto,
       repeated: e.repeated,
+      voteable: e.voteable,
+    }));
+  }
+
+  // Anónima: una unidad por (categoría, palabra normalizada). Mismo texto ⇒ misma validación
+  // automática, salvo 'repetida entre categorías' (depende de cada jugador): se toma la menos severa.
+  const groups = new Map<string, InternalEntry[]>();
+  for (const e of entries) {
+    const k = `g|${e.categoryId}|${normalizeWord(e.answer)}`;
+    const list = groups.get(k);
+    if (list) list.push(e);
+    else groups.set(k, [e]);
+  }
+  const units: VoteUnit[] = [];
+  for (const [key, list] of groups) {
+    const least = list.reduce((a, b) =>
+      SEVERITY[b.auto.status] < SEVERITY[a.auto.status] ? b : a,
+    );
+    // La escritura mostrada no depende de quién llegó primero (evita delatar por orden).
+    const answer = [...list].map((e) => e.answer).sort((a, b) => a.localeCompare(b))[0] as string;
+    units.push({
+      key,
+      categoryId: (list[0] as InternalEntry).categoryId,
+      members: list.map((e) => e.playerId),
+      answer,
+      auto: least.auto,
+      repeated: list.length > 1,
+      voteable: least.voteable,
+    });
+  }
+  return units;
+}
+
+export function buildVoteState(room: RoomState, viewerId: string): VoteState {
+  const parts = participants(room);
+  const anonymous = room.settings.voteMode === 'anonymous';
+  const units = buildUnits(room);
+  // Anónima: orden por palabra (no por jugador) para no delatar a nadie por la posición.
+  if (anonymous) {
+    units.sort((a, b) => normalizeWord(a.answer).localeCompare(normalizeWord(b.answer)));
+  }
+  const entries: VoteEntry[] = units.map((u) => {
+    const votes = room.votes[u.key] ?? {};
+    const eligible = parts.filter((p) => !u.members.includes(p.id)).map((p) => p.id);
+    const tally = tallyVotes(votes, eligible);
+    return {
+      key: u.key,
+      playerId: anonymous ? null : (u.members[0] as string),
+      mine: u.members.includes(viewerId),
+      categoryId: u.categoryId,
+      answer: u.answer,
+      auto: u.auto,
+      repeated: u.repeated,
       up: tally.up,
       down: tally.down,
       outcome: tally.outcome,

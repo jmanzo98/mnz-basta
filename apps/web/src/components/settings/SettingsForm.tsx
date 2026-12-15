@@ -205,6 +205,33 @@ export function SettingsForm({ value, onChange, existingPassword = false }: Prop
                 onChange={(roundSeconds) => set({ roundSeconds })}
               />
             )}
+            <div className="space-y-1.5">
+              <span className="text-sm font-medium">{t('settings.voteMode')}</span>
+              <div>
+                <Segmented
+                  label={t('settings.voteMode')}
+                  value={value.voteMode}
+                  onChange={(voteMode) => set({ voteMode })}
+                  options={[
+                    {
+                      value: 'open',
+                      label: t('settings.voteOpen'),
+                      testId: 'settings-vote-open',
+                    },
+                    {
+                      value: 'anonymous',
+                      label: t('settings.voteAnonymous'),
+                      testId: 'settings-vote-anonymous',
+                    },
+                  ]}
+                />
+              </div>
+              <p className="text-xs text-muted">
+                {value.voteMode === 'anonymous'
+                  ? t('settings.voteAnonymousHint')
+                  : t('settings.voteOpenHint')}
+              </p>
+            </div>
             <NumberField
               label={t('settings.voteSeconds')}
               testId="settings-vote-seconds"

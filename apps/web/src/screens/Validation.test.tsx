@@ -1,13 +1,18 @@
-import type { VoteEntry } from '@basta/shared';
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { makeDefaultSettings, type VoteEntry } from '@basta/shared';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGame } from '../store/game';
 import { player, snapshot } from '../test/fixtures';
 import Validation from './Validation';
 
+const emitAck = vi.hoisted(() => vi.fn(async () => ({ ok: true as const, data: undefined })));
+vi.mock('../lib/socket', () => ({ emitAck }));
+
 function entry(playerId: string, over: Partial<VoteEntry> = {}): VoteEntry {
   return {
+    key: `${playerId}|animal`,
     playerId,
+    mine: false,
     categoryId: 'animal',
     answer: 'Mono',
     auto: { status: 'ok', reasons: [] },
@@ -20,7 +25,7 @@ function entry(playerId: string, over: Partial<VoteEntry> = {}): VoteEntry {
   };
 }
 
-function setup(entries: VoteEntry[], selfId = 'a') {
+function setup(entries: VoteEntry[], selfId = 'a', anonymous = false) {
   const snap = snapshot({
     phase: 'VALIDATING',
     round: 1,
@@ -28,12 +33,16 @@ function setup(entries: VoteEntry[], selfId = 'a') {
     selfId,
     players: [player('a', { isHost: true }), player('b'), player('c')],
     phaseEndsAt: Date.now() + 30_000,
+    settings: {
+      ...makeDefaultSettings({ voteMode: anonymous ? 'anonymous' : 'open' }),
+      hasPassword: false,
+    },
   });
   useGame.getState().applyState(snap);
   useGame.getState().setVote({
     round: 1,
     categories: [{ id: 'animal', label: 'Animal', custom: false }],
-    entries,
+    entries: entries.map((e) => ({ ...e, mine: e.mine || e.playerId === selfId })),
     endsAt: Date.now() + 30_000,
   });
   return render(<Validation />);
@@ -88,5 +97,48 @@ describe('Validation', () => {
     useGame.getState().applyState(snapshot({ phase: 'VALIDATING' }));
     render(<Validation />);
     expect(screen.getByTestId('validation-loading')).toBeInTheDocument();
+  });
+});
+
+describe('Validation anónima', () => {
+  const word = (answer: string, over: Partial<VoteEntry> = {}): VoteEntry =>
+    entry('', {
+      key: `g|animal|${answer.toLowerCase()}`,
+      playerId: null,
+      answer,
+      ...over,
+    });
+
+  beforeEach(() => emitAck.mockClear());
+
+  it('muestra solo la palabra: sin nombres, sin carrusel y con el aviso', () => {
+    setup([word('Zapato', { repeated: true }), word('Zed')], 'a', true);
+    expect(screen.getByTestId('vote-anonymous-hint')).toBeInTheDocument();
+    expect(screen.getByText('Zapato')).toBeInTheDocument();
+    expect(screen.getByText('Zed')).toBeInTheDocument();
+    for (const name of ['A', 'B', 'C']) expect(screen.queryByText(name)).toBeNull();
+    expect(screen.queryByTestId('vote-carousel-nav')).toBeNull();
+    // Una palabra repetida sale una sola vez, con su sello.
+    expect(screen.getAllByText('Zapato')).toHaveLength(1);
+    expect(screen.getByTestId('chip-repeated-g-animal-zapato')).toBeInTheDocument();
+  });
+
+  it('la palabra propia no se vota; las demás sí y votan por key', () => {
+    setup([word('Zapato', { mine: true }), word('Zed')], 'a', true);
+    expect(screen.getByTestId('vote-mine-g-animal-zapato')).toBeInTheDocument();
+    expect(screen.queryByTestId('vote-up-g-animal-zapato')).toBeNull();
+    fireEvent.click(screen.getByTestId('vote-down-g-animal-zed'));
+    expect(emitAck).toHaveBeenCalledWith('vote:cast', { key: 'g|animal|zed', approve: false });
+  });
+
+  it('en la votación abierta también manda jugador y categoría (servidores anteriores)', () => {
+    setup([entry('b')], 'a', false);
+    fireEvent.click(screen.getByTestId('vote-up-b-animal'));
+    expect(emitAck).toHaveBeenCalledWith('vote:cast', {
+      key: 'b|animal',
+      targetPlayerId: 'b',
+      categoryId: 'animal',
+      approve: true,
+    });
   });
 });

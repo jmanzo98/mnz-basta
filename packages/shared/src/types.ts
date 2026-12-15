@@ -64,7 +64,15 @@ export interface PublicRoomInfo {
 
 /** Una respuesta en la fase de validación. */
 export interface VoteEntry {
-  playerId: string;
+  /**
+   * Unidad de voto (opaca). Votación abierta: una por jugador y categoría; anónima: una por
+   * palabra y categoría (las repetidas se juntan). Es lo que se envía en `vote:cast`.
+   */
+  key: string;
+  /** Autor. `null` en votación anónima: el servidor no lo envía hasta los resultados. */
+  playerId: string | null;
+  /** ¿La escribió quien recibe el estado? (no puede votarla) */
+  mine: boolean;
   categoryId: string;
   answer: string;
   auto: AutoValidation;

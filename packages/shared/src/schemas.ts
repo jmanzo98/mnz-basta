@@ -63,6 +63,10 @@ export const EndConditionSchema = z.discriminatedUnion('mode', [
   }),
 ]);
 
+/** Cómo se revisan las respuestas: con el autor a la vista, o anónimas (cada palabra una sola vez). */
+export const VOTE_MODES = ['open', 'anonymous'] as const;
+export type VoteMode = (typeof VOTE_MODES)[number];
+
 const settingsShape = {
   name: cleanString(1, LIMITS.roomNameMax),
   visibility: z.enum(['public', 'private']),
@@ -89,10 +93,12 @@ const settingsShape = {
     .refine((a) => new Set(a.map((c) => c.id)).size === a.length, 'Categorías duplicadas'),
   scoring: ScoringRulesSchema,
   profanityFilter: z.boolean(),
+  voteMode: z.enum(VOTE_MODES),
 };
 
 export const RoomSettingsSchema = z
-  .object(settingsShape)
+  // Clientes anteriores no envían voteMode: se asume el modo de siempre.
+  .object({ ...settingsShape, voteMode: z.enum(VOTE_MODES).default('open') })
   .refine((s) => s.end.mode !== 'rounds' || s.end.rounds <= s.letters.length, {
     message: 'Hay más rondas que letras habilitadas',
     path: ['end'],
@@ -127,6 +133,7 @@ export function makeDefaultSettings(overrides: RoomSettingsPatch = {}): RoomSett
     })),
     scoring: { ...DEFAULT_SCORING_RULES },
     profanityFilter: true,
+    voteMode: 'open',
   };
   return RoomSettingsSchema.parse({ ...base, ...overrides });
 }
@@ -166,11 +173,20 @@ export const RoundUpdateAnswersPayload = z.object({
 export const RoundStopPayload = z.object({}).strict();
 /** Solo anfitrión: pausa o reanuda el avance automático de los resultados. */
 export const RoundPausePayload = z.object({ paused: z.boolean() });
-export const VoteCastPayload = z.object({
-  targetPlayerId: PlayerIdSchema,
-  categoryId: CategoryIdSchema,
-  approve: z.boolean(),
-});
+/**
+ * Se vota por `key` (la unidad de voto que llegó en `vote:state`). `targetPlayerId` +
+ * `categoryId` se mantienen por compatibilidad con clientes anteriores (solo votación abierta).
+ */
+export const VoteCastPayload = z
+  .object({
+    key: z.string().min(1).max(200).optional(),
+    targetPlayerId: PlayerIdSchema.optional(),
+    categoryId: CategoryIdSchema.optional(),
+    approve: z.boolean(),
+  })
+  .refine((p) => p.key !== undefined || (p.targetPlayerId && p.categoryId), {
+    message: 'Falta la respuesta a votar',
+  });
 export const VoteHostOverridePayload = VoteCastPayload;
 export const ChatSendPayload = z.object({ text: cleanString(1, LIMITS.chatMax) });
 export const ReactionSendPayload = z.object({ emoji: z.enum(REACTION_EMOJIS) });

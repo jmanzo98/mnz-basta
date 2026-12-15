@@ -393,3 +393,104 @@ describe('pausa en los resultados', () => {
     });
   });
 });
+
+describe('votación anónima', () => {
+  const anon = (): RoomSettingsPatch => ({
+    ...three(),
+    voteMode: 'anonymous',
+    end: { mode: 'rounds', rounds: 1 },
+  });
+
+  it('el anfitrión activa el modo en el lobby', async () => {
+    const { host } = await lobby();
+    host.log.splice(0);
+    expect(
+      (await host.emit('room:updateSettings', { settings: { voteMode: 'anonymous' } })).ok,
+    ).toBe(true);
+    const s = await host.waitFor<RoomSnapshot>(
+      'room:state',
+      (x) => x.settings.voteMode === 'anonymous',
+    );
+    expect(s.settings.voteMode).toBe('anonymous');
+  });
+
+  it('junta las palabras repetidas, no envía autores y el veredicto vale para todos sus autores', async () => {
+    const { host, b, c, all } = await lobby(anon());
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const st = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    const letter = (st[0] as RoomSnapshot).letter as string;
+    const cats = (st[0] as RoomSnapshot).settings.categories;
+    const first = (cats[0] as { id: string }).id;
+
+    // Ana y Beto ponen la misma palabra en la 1.ª categoría; Carla, otra. El resto es distinto.
+    await Promise.all(
+      all.map((x, i) => {
+        const answers: Record<string, string> = {};
+        cats.forEach((cat, k) => {
+          answers[cat.id] =
+            k === 0 ? (i < 2 ? `${letter}igual` : `${letter}otra`) : answerFor(letter, i, k);
+        });
+        return x.emit('round:updateAnswers', { round: 1, answers });
+      }),
+    );
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    const vs = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 1)),
+    );
+
+    // Nada del estado enviado delata a los autores.
+    const raw = JSON.stringify(vs[2]);
+    for (const x of all) expect(raw).not.toContain(x.id);
+    for (const e of (vs[2] as VoteState).entries) expect(e.playerId).toBeNull();
+
+    // Una sola entrada por palabra: "igual" (Ana + Beto) y "otra" (Carla).
+    const inFirst = (vs[2] as VoteState).entries.filter((e) => e.categoryId === first);
+    expect(inFirst).toHaveLength(2);
+    const igual = inFirst.find((e) => e.answer.endsWith('igual')) as VoteState['entries'][number];
+    expect(igual.repeated).toBe(true);
+    expect((vs[0] as VoteState).entries.find((e) => e.key === igual.key)?.mine).toBe(true);
+    expect((vs[1] as VoteState).entries.find((e) => e.key === igual.key)?.mine).toBe(true);
+    expect(inFirst.find((e) => e.key === igual.key)?.mine).toBe(false);
+
+    // Quien la escribió no la vota (Beto tampoco, aunque no sea "su" entrada visible).
+    expect(await host.emit('vote:cast', { key: igual.key, approve: true })).toMatchObject({
+      ok: false,
+      code: 'VALIDATION',
+    });
+    expect(await b.emit('vote:cast', { key: igual.key, approve: true })).toMatchObject({
+      ok: false,
+      code: 'VALIDATION',
+    });
+
+    // Todos aprueban todo, salvo Carla, que rechaza "igual".
+    for (const [i, x] of all.entries()) {
+      for (const e of (vs[i] as VoteState).entries) {
+        if (e.mine || e.auto.status === 'invalid') continue;
+        const approve = !(x === c && e.key === igual.key);
+        expect((await x.emit('vote:cast', { key: e.key, approve })).ok).toBe(true);
+      }
+    }
+
+    // Los resultados sí revelan al autor, y "igual" queda anulada para sus dos autores.
+    const r = await host.waitFor<RoundResults>('round:results', (x) => x.round === 1);
+    const cell = (idx: number) =>
+      r.scores.find((s) => s.playerId === all[idx]?.id)?.answers[first] as {
+        valid: boolean;
+        points: number;
+      };
+    expect(cell(0)).toMatchObject({ valid: false, points: 0 });
+    expect(cell(1)).toMatchObject({ valid: false, points: 0 });
+    expect(cell(2).valid).toBe(true);
+  });
+
+  it('en la votación abierta siguen viniendo los autores', async () => {
+    const { host, all } = await lobby();
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const st = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    await Promise.all(all.map((x, i) => fill(x, i, st[i] as RoomSnapshot)));
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    const v = await host.waitFor<VoteState>('vote:state', (x) => x.round === 1);
+    expect(v.entries.every((e) => e.playerId !== null)).toBe(true);
+    expect(v.entries.some((e) => e.mine)).toBe(true);
+  });
+});

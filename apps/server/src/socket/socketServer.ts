@@ -177,11 +177,9 @@ export function createSocketLayer(
     );
     on('round:stop', RoundStopPayload, (_p, m) => m.stop(guestId));
     on('round:pause', RoundPausePayload, (p, m) => m.pauseResults(guestId, p.paused));
-    on('vote:cast', VoteCastPayload, (p, m) =>
-      m.castVote(guestId, p.targetPlayerId, p.categoryId, p.approve),
-    );
+    on('vote:cast', VoteCastPayload, (p, m) => m.castVote(guestId, p, p.approve));
     on('vote:hostOverride', VoteHostOverridePayload, (p, m) =>
-      m.hostOverride(guestId, p.targetPlayerId, p.categoryId, p.approve),
+      m.hostOverride(guestId, p, p.approve),
     );
     on('chat:send', ChatSendPayload, (p, m) => m.chat(guestId, p.text), chat);
     on('reaction:send', ReactionSendPayload, (p, m) => m.reaction(guestId, p.emoji), reactions);

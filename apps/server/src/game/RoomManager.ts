@@ -32,14 +32,14 @@ import { generateRoomCode } from '../domain/code';
 import { maskProfanity } from '../domain/profanity';
 import {
   alivePlayers,
-  buildEntries,
   buildSnapshot,
+  buildUnits,
   buildVoteState,
   isFilled,
   participants,
   publicPlayers,
 } from '../domain/snapshot';
-import { voteKey, type PlayerState, type RoomState } from '../domain/types';
+import type { PlayerState, RoomState } from '../domain/types';
 import { GameError } from '../errors';
 import type { Persistence } from '../persistence/Persistence';
 import type { RoomStore } from '../store/RoomStore';
@@ -54,6 +54,13 @@ export interface ManagerDeps {
   timing: Timing;
   rng?: () => number;
   now?: () => number;
+}
+
+/** Referencia a lo que se vota: `key` (actual) o jugador + categoría (clientes anteriores). */
+export interface VoteRef {
+  key?: string | undefined;
+  targetPlayerId?: string | undefined;
+  categoryId?: string | undefined;
 }
 
 interface RoomTimers {
@@ -801,7 +808,7 @@ export class RoomManager {
     t.lock = setTimeout(() => {
       this.mutate(code, (r) => {
         if (r.phase !== 'VALIDATING' || r.round !== round) return;
-        if (buildEntries(r).some((e) => e.voteable)) {
+        if (buildUnits(r).some((u) => u.voteable)) {
           this.broadcastVoteState(r);
           this.finishIfAllVoted(r);
         } else {
@@ -816,65 +823,62 @@ export class RoomManager {
     return this.now() - room.phaseStartedAt >= this.timing.answerToleranceMs;
   }
 
-  async castVote(
-    playerId: string,
-    targetPlayerId: string,
-    categoryId: string,
-    approve: boolean,
-  ): Promise<void> {
+  async castVote(playerId: string, ref: VoteRef, approve: boolean): Promise<void> {
     await this.asPlayer(playerId, (room, p) => {
       if (room.phase !== 'VALIDATING')
         throw new GameError('INVALID_PHASE', 'No es momento de votar');
       if (p.role !== 'player') throw new GameError('NOT_A_PLAYER', 'Eres espectador');
-      if (targetPlayerId === playerId)
+      const unit = this.findUnit(room, ref);
+      if (unit.members.includes(playerId))
         throw new GameError('VALIDATION', 'No puedes votar tu propia respuesta');
-      this.findVoteable(room, targetPlayerId, categoryId);
-      (room.votes[voteKey(targetPlayerId, categoryId)] ??= {})[playerId] = approve;
+      (room.votes[unit.key] ??= {})[playerId] = approve;
       this.broadcastVoteState(room);
       this.finishIfAllVoted(room);
     });
   }
 
-  async hostOverride(
-    playerId: string,
-    targetPlayerId: string,
-    categoryId: string,
-    approve: boolean,
-  ): Promise<void> {
+  async hostOverride(playerId: string, ref: VoteRef, approve: boolean): Promise<void> {
     await this.asPlayer(playerId, (room, p) => {
       this.requireHost(room, p);
       if (room.phase !== 'VALIDATING')
         throw new GameError('INVALID_PHASE', 'No es momento de votar');
-      this.findVoteable(room, targetPlayerId, categoryId);
-      const key = voteKey(targetPlayerId, categoryId);
+      const unit = this.findUnit(room, ref);
       const eligible = participants(room)
-        .filter((x) => x.id !== targetPlayerId)
+        .filter((x) => !unit.members.includes(x.id))
         .map((x) => x.id);
-      if (tallyVotes(room.votes[key] ?? {}, eligible).outcome !== 'tie') {
+      if (tallyVotes(room.votes[unit.key] ?? {}, eligible).outcome !== 'tie') {
         throw new GameError('VALIDATION', 'El anfitrión solo decide en caso de empate');
       }
-      room.overrides[key] = approve;
+      room.overrides[unit.key] = approve;
       this.broadcastVoteState(room);
     });
   }
 
-  private findVoteable(room: RoomState, playerId: string, categoryId: string) {
-    const entry = buildEntries(room).find(
-      (e) => e.playerId === playerId && e.categoryId === categoryId && e.voteable,
-    );
-    if (!entry) throw new GameError('VALIDATION', 'Esa respuesta no se puede votar');
-    return entry;
+  /** Resuelve la unidad de voto por `key` (o, en clientes anteriores, por jugador + categoría). */
+  private findUnit(room: RoomState, ref: VoteRef) {
+    const units = buildUnits(room);
+    const unit =
+      ref.key !== undefined
+        ? units.find((u) => u.key === ref.key)
+        : units.find(
+            (u) =>
+              u.categoryId === ref.categoryId &&
+              ref.targetPlayerId !== undefined &&
+              u.members.includes(ref.targetPlayerId),
+          );
+    if (!unit?.voteable) throw new GameError('VALIDATION', 'Esa respuesta no se puede votar');
+    return unit;
   }
 
   private finishIfAllVoted(room: RoomState): void {
     if (!this.lockedForVoting(room)) return;
     const voters = participants(room).filter((p) => p.connected);
-    const entries = buildEntries(room).filter((e) => e.voteable);
-    if (entries.length === 0) return;
-    const done = entries.every((e) =>
+    const units = buildUnits(room).filter((u) => u.voteable);
+    if (units.length === 0) return;
+    const done = units.every((u) =>
       voters
-        .filter((v) => v.id !== e.playerId)
-        .every((v) => room.votes[voteKey(e.playerId, e.categoryId)]?.[v.id] !== undefined),
+        .filter((v) => !u.members.includes(v.id))
+        .every((v) => room.votes[u.key]?.[v.id] !== undefined),
     );
     if (done) {
       this.clearPhaseTimers(room.code);
@@ -889,18 +893,15 @@ export class RoomManager {
       return;
     }
     const parts = participants(room);
-    const eligibleFor = (target: string) => parts.filter((p) => p.id !== target).map((p) => p.id);
     const verdicts: Record<string, Record<string, boolean>> = {};
-    for (const e of buildEntries(room)) {
-      if (!e.voteable) continue;
-      const key = voteKey(e.playerId, e.categoryId);
-      const tally = tallyVotes(room.votes[key] ?? {}, eligibleFor(e.playerId));
+    for (const u of buildUnits(room)) {
+      if (!u.voteable) continue;
+      const eligible = parts.filter((p) => !u.members.includes(p.id)).map((p) => p.id);
+      const tally = tallyVotes(room.votes[u.key] ?? {}, eligible);
       // Las dudosas (sin vocales, estiradas, repetidas entre categorías) necesitan mayoría a favor.
-      (verdicts[e.playerId] ??= {})[e.categoryId] = finalizeVerdict(
-        tally,
-        room.overrides[key],
-        e.auto.status === 'ok',
-      );
+      const verdict = finalizeVerdict(tally, room.overrides[u.key], u.auto.status === 'ok');
+      // El veredicto de una palabra vale para todos los que la escribieron.
+      for (const m of u.members) (verdicts[m] ??= {})[u.categoryId] = verdict;
     }
 
     const scores = scoreRound({
@@ -1076,6 +1077,7 @@ export class RoomManager {
       room.wins ??= {};
       room.gamesPlayed ??= 0;
       room.paused ??= false;
+      room.settings.voteMode ??= 'open';
       this.codes.add(room.code);
       const now = this.now();
       for (const p of alivePlayers(room)) {

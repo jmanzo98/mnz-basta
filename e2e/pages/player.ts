@@ -52,7 +52,9 @@ export class PlayerPage {
 
   // ── Sala ──
 
-  async createRoom(opts: { rounds?: number; unlimited?: boolean } = {}): Promise<string> {
+  async createRoom(
+    opts: { rounds?: number; unlimited?: boolean; anonymous?: boolean } = {},
+  ): Promise<string> {
     await this.tid('create-room').click();
     await this.page.waitForURL('**/create');
     if (opts.unlimited ?? true) {
@@ -61,6 +63,7 @@ export class PlayerPage {
     } else {
       await this.tid('section-time-toggle').click();
     }
+    if (opts.anonymous) await this.tid('settings-vote-anonymous').click();
     if (opts.rounds !== undefined) {
       await this.tid('settings-rounds').fill(String(opts.rounds));
     }

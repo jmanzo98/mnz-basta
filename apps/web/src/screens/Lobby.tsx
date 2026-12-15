@@ -279,6 +279,12 @@ export default function Lobby() {
                   })
                 : t('settings.previewPoints', { n: s.end.targetPoints }),
           })}
+          {s.voteMode === 'anonymous' && (
+            <span data-testid="lobby-anonymous">
+              {' · '}
+              {t('lobby.anonymousTag')}
+            </span>
+          )}
         </Card>
 
         <div className="flex flex-wrap items-center gap-3 pr-20 lg:pr-0">

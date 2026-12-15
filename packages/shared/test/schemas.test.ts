@@ -164,3 +164,32 @@ describe('acks', () => {
     expect(fail('NOT_HOST', 'x')).toEqual({ ok: false, code: 'NOT_HOST', message: 'x' });
   });
 });
+
+describe('modo de votación', () => {
+  it('sin voteMode (cliente anterior) se asume votación abierta', () => {
+    const legacy: Record<string, unknown> = { ...makeDefaultSettings() };
+    delete legacy.voteMode;
+    expect(RoomSettingsSchema.parse(legacy).voteMode).toBe('open');
+  });
+
+  it('acepta anónima y rechaza otros valores', () => {
+    expect(makeDefaultSettings({ voteMode: 'anonymous' }).voteMode).toBe('anonymous');
+    expect(RoomSettingsPatchSchema.safeParse({ voteMode: 'secret' }).success).toBe(false);
+  });
+
+  it('un parche sin voteMode no lo toca', () => {
+    const cur = makeDefaultSettings({ voteMode: 'anonymous' });
+    const r = applySettingsPatch(cur, { roundSeconds: 60 });
+    expect(r.success && r.data.voteMode).toBe('anonymous');
+  });
+
+  it('vote:cast acepta key, o jugador + categoría, y rechaza ninguno', () => {
+    expect(VoteCastPayload.safeParse({ key: 'g|animal|zapato', approve: true }).success).toBe(true);
+    expect(
+      VoteCastPayload.safeParse({ targetPlayerId: 'p1', categoryId: 'animal', approve: false })
+        .success,
+    ).toBe(true);
+    expect(VoteCastPayload.safeParse({ approve: true }).success).toBe(false);
+    expect(VoteCastPayload.safeParse({ targetPlayerId: 'p1', approve: true }).success).toBe(false);
+  });
+});
