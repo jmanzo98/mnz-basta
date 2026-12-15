@@ -164,6 +164,8 @@ export const RoundUpdateAnswersPayload = z.object({
   answers: z.record(CategoryIdSchema, z.string().max(LIMITS.answerMax)),
 });
 export const RoundStopPayload = z.object({}).strict();
+/** Solo anfitrión: pausa o reanuda el avance automático de los resultados. */
+export const RoundPausePayload = z.object({ paused: z.boolean() });
 export const VoteCastPayload = z.object({
   targetPlayerId: PlayerIdSchema,
   categoryId: CategoryIdSchema,

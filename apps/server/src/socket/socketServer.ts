@@ -17,6 +17,7 @@ import {
   RoomJoinPayload,
   RoomLeavePayload,
   RoomUpdateSettingsPayload,
+  RoundPausePayload,
   RoundStopPayload,
   RoundUpdateAnswersPayload,
   VoteCastPayload,
@@ -175,6 +176,7 @@ export function createSocketLayer(
       m.updateAnswers(guestId, p.round, p.answers),
     );
     on('round:stop', RoundStopPayload, (_p, m) => m.stop(guestId));
+    on('round:pause', RoundPausePayload, (p, m) => m.pauseResults(guestId, p.paused));
     on('vote:cast', VoteCastPayload, (p, m) =>
       m.castVote(guestId, p.targetPlayerId, p.categoryId, p.approve),
     );

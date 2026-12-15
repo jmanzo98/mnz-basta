@@ -348,3 +348,48 @@ describe('revancha, marcador de la mesa y silencio', () => {
     expect((await c.emit('chat:send', { text: 'ya puedo' })).ok).toBe(true);
   });
 });
+
+describe('pausa en los resultados', () => {
+  it('pausada no avanza sola; al reanudar sigue; solo el anfitrión', async () => {
+    const { host, b, all } = await lobby();
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const st = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    await Promise.all(all.map((x, i) => fill(x, i, st[i] as RoomSnapshot)));
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    const vs = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 1)),
+    );
+    await Promise.all(all.map((x, i) => voteAllUp(x, vs[i] as VoteState)));
+    await host.waitPhase('ROUND_RESULTS', 1);
+
+    expect(await b.emit('round:pause', { paused: true })).toMatchObject({
+      ok: false,
+      code: 'NOT_HOST',
+    });
+    expect((await host.emit('round:pause', { paused: true })).ok).toBe(true);
+    const paused = await b.waitFor<RoomSnapshot>(
+      'room:state',
+      (s) => s.phase === 'ROUND_RESULTS' && s.paused,
+    );
+    expect(paused.phaseEndsAt).toBeNull();
+
+    // Varias veces la duración de los resultados (150 ms): sigue en la misma pantalla.
+    await new Promise((r) => setTimeout(r, 600));
+    expect(
+      host.log.some((l) => l.event === 'room:state' && (l.data as RoomSnapshot).round === 2),
+    ).toBe(false);
+
+    host.log.splice(0);
+    expect((await host.emit('round:pause', { paused: false })).ok).toBe(true);
+    const next = await host.waitPhase('COUNTDOWN', 2);
+    expect(next.paused).toBe(false);
+  });
+
+  it('solo se pausa en los resultados', async () => {
+    const { host } = await lobby();
+    expect(await host.emit('round:pause', { paused: true })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PHASE',
+    });
+  });
+});

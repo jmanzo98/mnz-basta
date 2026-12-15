@@ -38,6 +38,8 @@ export interface RoomSnapshot {
   round: number;
   /** Partidas ya terminadas en esta sala. */
   gamesPlayed: number;
+  /** El anfitrión pausó la pantalla de resultados: no avanza sola hasta que reanude. */
+  paused: boolean;
   letter: Letter | null;
   usedLetters: Letter[];
   /** Marca de tiempo (ms epoch, reloj del servidor) en que termina la fase actual, si aplica. */

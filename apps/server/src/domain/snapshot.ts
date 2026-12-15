@@ -65,6 +65,7 @@ export function buildSnapshot(room: RoomState, viewerId: string, now: number): R
     selfId: viewerId,
     round: room.round,
     gamesPlayed: room.gamesPlayed,
+    paused: room.paused,
     letter: LETTER_PHASES.has(room.phase) ? room.letter : null,
     usedLetters: room.usedLetters,
     phaseEndsAt: room.phaseEndsAt,

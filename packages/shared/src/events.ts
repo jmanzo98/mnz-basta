@@ -23,6 +23,7 @@ import type {
   RoomJoinPayload,
   RoomLeavePayload,
   RoomUpdateSettingsPayload,
+  RoundPausePayload,
   RoundStopPayload,
   RoundUpdateAnswersPayload,
   VoteCastPayload,
@@ -72,6 +73,7 @@ export interface ClientToServerEvents {
   'game:lobby': Handler<z.input<typeof GameLobbyPayload>>;
   'round:updateAnswers': Handler<z.input<typeof RoundUpdateAnswersPayload>>;
   'round:stop': Handler<z.input<typeof RoundStopPayload>>;
+  'round:pause': Handler<z.input<typeof RoundPausePayload>>;
   'vote:cast': Handler<z.input<typeof VoteCastPayload>>;
   'vote:hostOverride': Handler<z.input<typeof VoteHostOverridePayload>>;
   'chat:send': Handler<z.input<typeof ChatSendPayload>>;

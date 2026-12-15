@@ -5,7 +5,7 @@ import {
   type RoomSnapshot,
   type RoundResults,
 } from '@basta/shared';
-import { Hand, SkipForward, Trophy } from 'lucide-react';
+import { Hand, Pause, Play, SkipForward, Trophy } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { errorMessage } from '../lib/connection';
 import { emitAck } from '../lib/socket';
@@ -83,15 +83,50 @@ export default function Results() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          {seconds !== null && (
-            <p className="text-sm text-muted" aria-live="polite" data-testid="results-countdown">
-              {isFinal ? t('results.podiumIn', { n: seconds }) : t('results.next', { n: seconds })}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {snapshot.paused ? (
+            <p
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-warning"
+              aria-live="polite"
+              data-testid="results-paused"
+            >
+              <Pause className="h-4 w-4" aria-hidden />
+              {t('results.paused')}
             </p>
+          ) : (
+            seconds !== null && (
+              <p className="text-sm text-muted" aria-live="polite" data-testid="results-countdown">
+                {isFinal
+                  ? t('results.podiumIn', { n: seconds })
+                  : t('results.next', { n: seconds })}
+              </p>
+            )
           )}
           {snapshot.hostId === snapshot.selfId && (
             <Button
               size="sm"
+              variant="secondary"
+              className="whitespace-nowrap"
+              data-testid="results-pause"
+              aria-pressed={snapshot.paused}
+              onClick={() =>
+                void emitAck('round:pause', { paused: !snapshot.paused }).then((r) => {
+                  if (!r.ok) toast.error(errorMessage(r));
+                })
+              }
+            >
+              {snapshot.paused ? (
+                <Play className="h-4 w-4" aria-hidden />
+              ) : (
+                <Pause className="h-4 w-4" aria-hidden />
+              )}
+              {snapshot.paused ? t('results.resume') : t('results.pause')}
+            </Button>
+          )}
+          {snapshot.hostId === snapshot.selfId && (
+            <Button
+              size="sm"
+              className="whitespace-nowrap"
               data-testid="results-next"
               onClick={() =>
                 void emitAck('game:start', {}).then((r) => {

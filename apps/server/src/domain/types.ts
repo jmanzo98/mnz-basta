@@ -50,6 +50,8 @@ export interface RoomState {
   /** playerId → partidas ganadas en esta sala. */
   wins: Record<string, number>;
   gamesPlayed: number;
+  /** Resultados en pausa (sin temporizador) hasta que el anfitrión reanude o avance. */
+  paused: boolean;
   createdAt: number;
 }
 

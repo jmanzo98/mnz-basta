@@ -266,6 +266,7 @@ export class RoomManager {
       rematchVotes: [],
       wins: {},
       gamesPlayed: 0,
+      paused: false,
       createdAt: now,
     };
     await this.store.save(room);
@@ -454,6 +455,7 @@ export class RoomManager {
     room.history = [];
     room.stoppedBy = null;
     room.rematchVotes = [];
+    room.paused = false;
     room.phaseStartedAt = this.now();
     room.phaseEndsAt = null;
   }
@@ -591,11 +593,36 @@ export class RoomManager {
     });
   }
 
+  /**
+   * Solo anfitrión, en los resultados: pausa el avance automático para seguir mirando la
+   * tabla. Al reanudar vuelve a correr la cuenta atrás completa; 'Siguiente' avanza igual.
+   */
+  async pauseResults(playerId: string, paused: boolean): Promise<void> {
+    await this.asPlayer(playerId, (room, p) => {
+      this.requireHost(room, p);
+      if (room.phase !== 'ROUND_RESULTS') {
+        throw new GameError('INVALID_PHASE', 'Solo se pausa en los resultados');
+      }
+      if (room.paused === paused) return;
+      if (paused) {
+        this.clearPhaseTimers(room.code);
+        room.paused = true;
+        room.phaseEndsAt = null;
+        this.publish(room);
+      } else {
+        this.setPhase(room, 'ROUND_RESULTS', this.timing.resultsMs);
+        this.publish(room);
+        this.arm(room);
+      }
+    });
+  }
+
   // ───────────────────────── flujo de ronda ─────────────────────────
 
   private setPhase(room: RoomState, phase: RoomPhase, durationMs: number | null): void {
     const now = this.now();
     room.phase = phase;
+    room.paused = false;
     room.phaseStartedAt = now;
     room.phaseEndsAt = durationMs === null ? null : now + durationMs;
   }
@@ -922,6 +949,7 @@ export class RoomManager {
     room.phaseStartedAt = this.now();
     const ranking = rankPlayers(room.totals);
     room.rematchVotes = [];
+    room.paused = false;
     if (room.history.length > 0) {
       room.gamesPlayed += 1;
       for (const r of ranking)
@@ -1047,6 +1075,7 @@ export class RoomManager {
       room.rematchVotes ??= [];
       room.wins ??= {};
       room.gamesPlayed ??= 0;
+      room.paused ??= false;
       this.codes.add(room.code);
       const now = this.now();
       for (const p of alivePlayers(room)) {

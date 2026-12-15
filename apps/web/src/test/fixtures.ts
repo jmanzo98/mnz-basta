@@ -29,6 +29,7 @@ export function snapshot(over: Partial<RoomSnapshot> = {}): RoomSnapshot {
     selfId: 'a',
     round: 0,
     gamesPlayed: 0,
+    paused: false,
     letter: null,
     usedLetters: [],
     phaseEndsAt: null,

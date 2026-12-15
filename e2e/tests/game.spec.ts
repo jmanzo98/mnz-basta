@@ -39,6 +39,14 @@ test.describe('partida multijugador', () => {
     expect([...(points[0] as number[])].sort((x, y) => x - y)).toEqual([70, 70, 75]);
 
     // ── Ronda 2 (avanza sola tras los resultados o con el botón del anfitrión) ──
+    // El anfitrión pausa: pasa más que la cuenta atrás (6 s) y la tabla sigue ahí para todos.
+    await a.tid('results-pause').click();
+    await expect(b.tid('results-paused')).toBeVisible();
+    await b.page.waitForTimeout(7000);
+    await b.waitPhase('ROUND_RESULTS');
+    await expect(b.tid('results-pause')).toHaveCount(0); // solo el anfitrión controla
+    await a.tid('results-pause').click(); // reanudar: vuelve la cuenta atrás
+    await expect(b.tid('results-countdown')).toBeVisible();
     await a.tid('results-next').click();
     await Promise.all(all.map((p) => p.waitPhase('PLAYING')));
     const secondLetter = await a.letter();
