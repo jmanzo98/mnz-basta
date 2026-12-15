@@ -41,7 +41,7 @@ export function createApp(options: AppOptions = {}): BastaApp {
   app.use(cors({ origin: origins }));
   app.use(express.json({ limit: '20kb' }));
   app.get('/health', (_req, res) => {
-    res.json({ status: 'ok', uptime: process.uptime() });
+    res.json({ status: 'ok', uptime: process.uptime(), store: store.constructor.name });
   });
 
   const httpServer = createServer(app);
