@@ -1,25 +1,8 @@
 import { Languages, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useT } from '../lib/i18n';
+import { Logo } from './Logo';
 import { useUi } from '../store/ui';
-
-export function Logo({ className = 'text-2xl' }: { className?: string }) {
-  return (
-    <span
-      role="img"
-      className={`inline-flex items-baseline gap-[0.28em] font-display font-bold tracking-tight ${className}`}
-      aria-label="MNZ Basta"
-    >
-      <span aria-hidden className="text-[0.5em] font-semibold tracking-[0.18em] text-muted">
-        MNZ
-      </span>
-      <span aria-hidden>
-        BAST<span className="text-accent">A</span>
-        <span className="text-danger">!</span>
-      </span>
-    </span>
-  );
-}
 
 const iconBtn =
   'inline-flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-border/40 hover:text-text';
@@ -27,11 +10,16 @@ const iconBtn =
 export function Header() {
   const t = useT();
   const { theme, toggleTheme, sound, toggleSound, lang, setLang } = useUi();
+  const onHome = useLocation().pathname === '/';
   return (
     <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3">
-      <Link to="/" data-testid="logo-link">
-        <Logo />
-      </Link>
+      {onHome ? (
+        <span aria-hidden />
+      ) : (
+        <Link to="/" data-testid="logo-link">
+          <Logo className="text-2xl" />
+        </Link>
+      )}
       <div className="flex items-center gap-1">
         <button
           type="button"

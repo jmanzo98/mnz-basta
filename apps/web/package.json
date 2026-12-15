@@ -16,6 +16,7 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource/outfit": "^5.3.1",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.91.0",
     "qrcode": "^1.5.4",

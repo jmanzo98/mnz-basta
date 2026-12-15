@@ -2,7 +2,7 @@ import { LIMITS, RoomCodeSchema, type GuestProfile } from '@basta/shared';
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AvatarPicker } from '../components/AvatarPicker';
-import { Logo } from '../components/Header';
+import { Logo } from '../components/Logo';
 import { FloatingReactions } from '../components/Reactions';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';

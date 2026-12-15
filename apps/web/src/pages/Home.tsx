@@ -3,7 +3,7 @@ import { Lock, LogIn, Plus, Search, Users, Zap } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AvatarPicker } from '../components/AvatarPicker';
-import { Logo } from '../components/Header';
+import { Logo } from '../components/Logo';
 import { InstallPrompt } from '../components/InstallPrompt';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
