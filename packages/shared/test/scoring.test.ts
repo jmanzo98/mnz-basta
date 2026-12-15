@@ -122,9 +122,15 @@ describe('scoreRound', () => {
   });
 
   it('sospechosas puntúan salvo que la votación las rechace', () => {
-    const base = [p('a', { animal: 'M', color: '' }), p('b', { animal: '', color: '' })];
+    const base = [p('a', { animal: 'Mrtl', color: '' }), p('b', { animal: '', color: '' })];
     expect(score(base)[0]?.answers.animal?.valid).toBe(true);
     expect(score(base, rules(), { a: { animal: false } })[0]?.answers.animal?.valid).toBe(false);
+  });
+
+  it('solo la letra nunca puntúa, aunque nadie la objete', () => {
+    const base = [p('a', { animal: 'M', color: '' }), p('b', { animal: '', color: '' })];
+    expect(score(base)[0]?.answers.animal?.valid).toBe(false);
+    expect(score(base, rules(), { a: { animal: true } })[0]?.answers.animal?.valid).toBe(false);
   });
 
   describe('BASTA', () => {

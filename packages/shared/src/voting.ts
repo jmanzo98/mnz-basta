@@ -26,8 +26,16 @@ export function tallyVotes(
   return { up, down, outcome };
 }
 
-/** Decisión final: en empate decide el anfitrión; sin decisión del anfitrión, se da por válida. */
-export function finalizeVerdict(tally: VoteTally, hostOverride?: boolean): boolean {
-  if (tally.outcome === 'tie') return hostOverride ?? true;
+/**
+ * Decisión final: en empate (o sin votos) decide el anfitrión; si no decide, vale
+ * `whenUndecided`: true para respuestas normales, false para las dudosas
+ * (una respuesta dudosa necesita mayoría a favor para contar).
+ */
+export function finalizeVerdict(
+  tally: VoteTally,
+  hostOverride?: boolean,
+  whenUndecided = true,
+): boolean {
+  if (tally.outcome === 'tie') return hostOverride ?? whenUndecided;
   return tally.outcome === 'valid';
 }

@@ -824,7 +824,12 @@ export class RoomManager {
       if (!e.voteable) continue;
       const key = voteKey(e.playerId, e.categoryId);
       const tally = tallyVotes(room.votes[key] ?? {}, eligibleFor(e.playerId));
-      (verdicts[e.playerId] ??= {})[e.categoryId] = finalizeVerdict(tally, room.overrides[key]);
+      // Las dudosas (sin vocales, estiradas, repetidas entre categorías) necesitan mayoría a favor.
+      (verdicts[e.playerId] ??= {})[e.categoryId] = finalizeVerdict(
+        tally,
+        room.overrides[key],
+        e.auto.status === 'ok',
+      );
     }
 
     const scores = scoreRound({

@@ -1,4 +1,10 @@
-import { availableLetters, nextAfterResults, type AnswerOutcome } from '@basta/shared';
+import {
+  availableLetters,
+  nextAfterResults,
+  type AnswerOutcome,
+  type RoomSnapshot,
+  type RoundResults,
+} from '@basta/shared';
 import { Hand, SkipForward, Trophy } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { errorMessage } from '../lib/connection';
@@ -11,7 +17,7 @@ import { Scribble } from '../components/ui/Scribble';
 import { Skeleton } from '../components/ui/Skeleton';
 import { categoryLabel } from '../lib/categories';
 import { cn } from '../lib/cn';
-import { useCountdown } from '../lib/hooks';
+import { useCountdown, useMediaQuery } from '../lib/hooks';
 import { useLang, useT } from '../lib/i18n';
 import { useGame } from '../store/game';
 
@@ -30,6 +36,8 @@ export default function Results() {
   const snapshot = useGame((s) => s.snapshot);
   const results = useGame((s) => s.results);
   const seconds = useCountdown(snapshot?.phaseEndsAt);
+  // En teléfono la tabla ancha se cambia por una hoja por jugador (sin scroll lateral).
+  const wide = useMediaQuery('(min-width: 640px)');
 
   if (!snapshot) return null;
   if (!results) {
@@ -102,106 +110,112 @@ export default function Results() {
         </div>
       </div>
 
-      <div className="card overflow-x-auto shadow-sheet" data-testid="results-table">
-        <table className="w-full min-w-[34rem] border-collapse text-sm">
-          <thead>
-            <tr className="border-b-2 border-text/80 bg-pencil/25 text-left text-xs font-extrabold uppercase tracking-wider">
-              <th scope="col" className="sticky left-0 bg-surface px-3 py-2.5 font-medium">
-                {t('results.player')}
-              </th>
-              {categories.map((c) => (
-                <th key={c.id} scope="col" className="px-2 py-2.5 font-medium">
-                  {categoryLabel(c, lang)}
+      {wide ? (
+        <div className="card overflow-x-auto shadow-sheet" data-testid="results-table">
+          <table className="w-full min-w-[34rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b-2 border-text/80 bg-pencil/25 text-left text-xs font-extrabold uppercase tracking-wider">
+                <th scope="col" className="sticky left-0 bg-surface px-3 py-2.5 font-medium">
+                  {t('results.player')}
                 </th>
-              ))}
-              <th scope="col" className="px-2 py-2.5 text-right font-medium">
-                {t('results.round')}
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                {t('results.total')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ s, total }, rowIdx) => {
-              const winner = rowIdx === 0 && total > 0;
-              const player = snapshot.players.find((p) => p.id === s.playerId);
-              return (
-                <tr
-                  key={s.playerId}
-                  className="border-b-2 border-dashed border-border last:border-0"
-                  data-testid={`result-row-${s.playerId}`}
-                >
-                  <th
-                    scope="row"
-                    className="sticky left-0 bg-surface px-3 py-2.5 text-left font-medium"
-                  >
-                    <span className="flex items-center gap-2">
-                      {player && <Avatar avatarId={player.avatarId} size={32} />}
-                      <span className="relative max-w-[8rem] font-bold">
-                        <span className="block truncate">{player?.nickname ?? '?'}</span>
-                        {winner && (
-                          <Scribble
-                            className="absolute -bottom-1.5 left-0 h-2 text-brand"
-                            delay={0.9}
-                            duration={0.5}
-                          />
-                        )}
-                      </span>
-                    </span>
+                {categories.map((c) => (
+                  <th key={c.id} scope="col" className="px-2 py-2.5 font-medium">
+                    {categoryLabel(c, lang)}
                   </th>
-                  {categories.map((c) => {
-                    const a = s.answers[c.id];
-                    return (
-                      <td key={c.id} className="px-2 py-2 align-top">
-                        {a && (
-                          <div
-                            className={cn('rounded-md px-2 py-1', outcomeStyle[a.outcome])}
-                            data-testid={`cell-${s.playerId}-${c.id}`}
-                            data-outcome={a.outcome}
-                          >
-                            <p
-                              className={cn(
-                                'hand max-w-[7rem] truncate text-xl leading-none text-text',
-                                (a.outcome === 'invalid' || a.outcome === 'empty') &&
-                                  'text-muted line-through decoration-danger decoration-2',
-                              )}
-                            >
-                              {a.raw.trim() || '—'}
-                            </p>
-                            <p className="font-semibold tabular-nums">
-                              {a.points > 0 ? `+${a.points}` : a.points}
-                            </p>
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })}
-                  <td
-                    className="px-2 py-2.5 text-right tabular-nums"
-                    data-testid={`round-points-${s.playerId}`}
+                ))}
+                <th scope="col" className="px-2 py-2.5 text-right font-medium">
+                  {t('results.round')}
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                  {t('results.total')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ s, total }, rowIdx) => {
+                const winner = rowIdx === 0 && total > 0;
+                const player = snapshot.players.find((p) => p.id === s.playerId);
+                return (
+                  <tr
+                    key={s.playerId}
+                    className="border-b-2 border-dashed border-border last:border-0"
+                    data-testid={`result-row-${s.playerId}`}
                   >
-                    <span className="font-semibold">{s.total >= 0 ? `+${s.total}` : s.total}</span>
-                    {s.stopAdjustment !== 0 && (
-                      <span
-                        className={cn(
-                          'block text-xs',
-                          s.stopAdjustment > 0 ? 'text-success' : 'text-danger',
-                        )}
-                      >
-                        BASTA {s.stopAdjustment > 0 ? `+${s.stopAdjustment}` : s.stopAdjustment}
+                    <th
+                      scope="row"
+                      className="sticky left-0 bg-surface px-3 py-2.5 text-left font-medium"
+                    >
+                      <span className="flex items-center gap-2">
+                        {player && <Avatar avatarId={player.avatarId} size={32} />}
+                        <span className="relative max-w-[8rem] font-bold">
+                          <span className="block truncate">{player?.nickname ?? '?'}</span>
+                          {winner && (
+                            <Scribble
+                              className="absolute -bottom-1.5 left-0 h-2 text-brand"
+                              delay={0.9}
+                              duration={0.5}
+                            />
+                          )}
+                        </span>
                       </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-right font-display text-2xl font-extrabold tabular-nums">
-                    <CountUp from={total - s.total} to={total} testId={`total-${s.playerId}`} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    </th>
+                    {categories.map((c) => {
+                      const a = s.answers[c.id];
+                      return (
+                        <td key={c.id} className="px-2 py-2 align-top">
+                          {a && (
+                            <div
+                              className={cn('rounded-md px-2 py-1', outcomeStyle[a.outcome])}
+                              data-testid={`cell-${s.playerId}-${c.id}`}
+                              data-outcome={a.outcome}
+                            >
+                              <p
+                                className={cn(
+                                  'hand max-w-[7rem] truncate text-xl leading-none text-text',
+                                  (a.outcome === 'invalid' || a.outcome === 'empty') &&
+                                    'text-muted line-through decoration-danger decoration-2',
+                                )}
+                              >
+                                {a.raw.trim() || '—'}
+                              </p>
+                              <p className="font-semibold tabular-nums">
+                                {a.points > 0 ? `+${a.points}` : a.points}
+                              </p>
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td
+                      className="px-2 py-2.5 text-right tabular-nums"
+                      data-testid={`round-points-${s.playerId}`}
+                    >
+                      <span className="font-semibold">
+                        {s.total >= 0 ? `+${s.total}` : s.total}
+                      </span>
+                      {s.stopAdjustment !== 0 && (
+                        <span
+                          className={cn(
+                            'block text-xs',
+                            s.stopAdjustment > 0 ? 'text-success' : 'text-danger',
+                          )}
+                        >
+                          BASTA {s.stopAdjustment > 0 ? `+${s.stopAdjustment}` : s.stopAdjustment}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-display text-2xl font-extrabold tabular-nums">
+                      <CountUp from={total - s.total} to={total} testId={`total-${s.playerId}`} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <MobileResults rows={rows} categories={categories} />
+      )}
 
       <ul
         className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
@@ -234,5 +248,116 @@ export default function Results() {
         <ReactionBar />
       </div>
     </main>
+  );
+}
+
+type ResultRow = { s: RoundResults['scores'][number]; total: number };
+
+/** Resultados en teléfono: una tarjeta por jugador con total grande y respuestas en 2 columnas. */
+function MobileResults({
+  rows,
+  categories,
+}: {
+  rows: ResultRow[];
+  categories: RoomSnapshot['settings']['categories'];
+}) {
+  const t = useT();
+  const lang = useLang();
+  const players = useGame((st) => st.snapshot?.players ?? []);
+  return (
+    <ol className="space-y-3" data-testid="results-table">
+      {rows.map(({ s, total }, i) => {
+        const player = players.find((p) => p.id === s.playerId);
+        const rank = rows.findIndex((r) => r.total === total) + 1;
+        const winner = i === 0 && total > 0;
+        return (
+          <li
+            key={s.playerId}
+            className={cn('card p-3', winner ? 'shadow-sheet' : 'shadow-none')}
+            data-testid={`result-row-${s.playerId}`}
+          >
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  'w-6 text-center font-display text-2xl font-extrabold tabular-nums',
+                  winner ? 'text-brand' : 'text-muted',
+                )}
+                aria-hidden
+              >
+                {rank}
+              </span>
+              <span className="sr-only">{t('results.rank', { n: rank })}</span>
+              {player && <Avatar avatarId={player.avatarId} size={36} />}
+              <div className="min-w-0 flex-1">
+                <p className="relative w-fit max-w-full font-bold">
+                  <span className="block truncate">{player?.nickname ?? '?'}</span>
+                  {winner && (
+                    <Scribble
+                      className="absolute -bottom-1.5 left-0 h-2 text-brand"
+                      delay={0.9}
+                      duration={0.5}
+                    />
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs text-muted" data-testid={`round-points-${s.playerId}`}>
+                  <span className="font-bold tabular-nums text-text">
+                    {s.total >= 0 ? `+${s.total}` : s.total}
+                  </span>{' '}
+                  <span>{t('results.thisRound')}</span>
+                  {s.stopAdjustment !== 0 && (
+                    <span
+                      className={cn(
+                        'ml-1.5 font-semibold',
+                        s.stopAdjustment > 0 ? 'text-success' : 'text-danger',
+                      )}
+                    >
+                      · BASTA {s.stopAdjustment > 0 ? `+${s.stopAdjustment}` : s.stopAdjustment}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <CountUp
+                from={total - s.total}
+                to={total}
+                testId={`total-${s.playerId}`}
+                className="font-display text-3xl font-extrabold tabular-nums"
+              />
+            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-2">
+              {categories.map((c) => {
+                const a = s.answers[c.id];
+                if (!a) return null;
+                const struck = a.outcome === 'invalid' || a.outcome === 'empty';
+                return (
+                  <li
+                    key={c.id}
+                    className={cn('min-w-0 rounded-md px-2 py-1.5', outcomeStyle[a.outcome])}
+                    data-testid={`cell-${s.playerId}-${c.id}`}
+                    data-outcome={a.outcome}
+                  >
+                    <p className="truncate text-[0.65rem] font-bold uppercase tracking-wider text-muted">
+                      {categoryLabel(c, lang)}
+                    </p>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
+                        className={cn(
+                          'hand min-w-0 truncate text-lg leading-tight text-text',
+                          struck && 'text-muted line-through decoration-danger decoration-2',
+                        )}
+                      >
+                        {a.raw.trim() || '—'}
+                      </span>
+                      <span className="shrink-0 text-xs font-bold tabular-nums">
+                        {a.points > 0 ? `+${a.points}` : a.points}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

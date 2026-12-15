@@ -13,17 +13,39 @@ describe('autoValidateAnswers', () => {
     const r = autoValidateAnswers({ a: 'Perro' }, 'M');
     expect(r.a).toEqual({ status: 'invalid', reasons: ['wrong_letter'] });
   });
-  it('solo símbolos → sospechosa', () => {
+  it('solo símbolos → invalid', () => {
     expect(autoValidateAnswers({ a: '???' }, 'M').a).toEqual({
-      status: 'suspicious',
+      status: 'invalid',
       reasons: ['symbols_only'],
     });
   });
-  it('menos de 2 caracteres → sospechosa', () => {
+  it('solo la letra (o un carácter) → invalid, no se vota', () => {
     expect(autoValidateAnswers({ a: 'M' }, 'M').a).toEqual({
-      status: 'suspicious',
+      status: 'invalid',
       reasons: ['too_short'],
     });
+    expect(autoValidateAnswers({ a: ' m. ' }, 'M').a?.status).toBe('invalid');
+  });
+  it('la misma letra repetida → invalid', () => {
+    for (const a of ['MM', 'mmmm', 'M m m', 'Mmmmm']) {
+      expect(autoValidateAnswers({ a }, 'M').a).toEqual({
+        status: 'invalid',
+        reasons: ['repeated_chars'],
+      });
+    }
+  });
+  it('sin vocales → dudosa (salvo con números)', () => {
+    expect(autoValidateAnswers({ a: 'Mrtl' }, 'M').a).toEqual({
+      status: 'suspicious',
+      reasons: ['no_vowels'],
+    });
+    expect(autoValidateAnswers({ a: 'MX5' }, 'M').a?.status).toBe('ok');
+    expect(autoValidateAnswers({ a: 'Myrtle' }, 'M').a?.status).toBe('ok'); // la y cuenta
+    expect(autoValidateAnswers({ a: 'Ñandú' }, 'Ñ').a?.status).toBe('ok');
+  });
+  it('letras estiradas → dudosa', () => {
+    expect(autoValidateAnswers({ a: 'Mooono' }, 'M').a?.reasons).toEqual(['stretched']);
+    expect(autoValidateAnswers({ a: 'Mississippi' }, 'M').a?.status).toBe('ok');
   });
   it('misma palabra en varias categorías → sospechosa (normalizada)', () => {
     const r = autoValidateAnswers({ a: 'Mamá', b: 'mama', c: 'Mono' }, 'M');
@@ -77,5 +99,11 @@ describe('finalizeVerdict', () => {
   });
   it('empate sin decisión → válida', () => {
     expect(finalizeVerdict({ up: 0, down: 0, outcome: 'tie' })).toBe(true);
+  });
+  it('una dudosa sin votos o empatada no cuenta, salvo que el anfitrión la apruebe', () => {
+    expect(finalizeVerdict({ up: 0, down: 0, outcome: 'tie' }, undefined, false)).toBe(false);
+    expect(finalizeVerdict({ up: 1, down: 1, outcome: 'tie' }, undefined, false)).toBe(false);
+    expect(finalizeVerdict({ up: 1, down: 1, outcome: 'tie' }, true, false)).toBe(true);
+    expect(finalizeVerdict({ up: 2, down: 0, outcome: 'valid' }, undefined, false)).toBe(true);
   });
 });

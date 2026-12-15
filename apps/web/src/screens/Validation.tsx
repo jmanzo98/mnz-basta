@@ -256,6 +256,14 @@ function EntryRow({
             )}
           </div>
         )}
+        {entry.auto.status === 'suspicious' && votable && !decided && (
+          <p
+            className="mt-1.5 text-xs font-semibold text-warning"
+            data-testid={`needs-votes-${key}`}
+          >
+            {t('vote.needsVotes')}
+          </p>
+        )}
       </div>
       {votable && (
         <div className="order-2 flex items-center gap-1.5 sm:order-3">
