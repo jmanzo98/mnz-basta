@@ -7,6 +7,7 @@ import { ReactionBar } from '../components/Reactions';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { Scribble } from '../components/ui/Scribble';
 import { Skeleton } from '../components/ui/Skeleton';
 import { categoryLabel } from '../lib/categories';
 import { cn } from '../lib/cn';
@@ -18,10 +19,11 @@ import { toast } from '../store/toasts';
 import { sfx, vibrate } from '../lib/sound';
 
 const heights: Record<number, string> = { 1: 'h-36', 2: 'h-28', 3: 'h-20' };
+// Podio de cartulina: 1.º amarillo lápiz, 2.º hoja, 3.º renglón.
 const tones: Record<number, string> = {
-  1: 'bg-warning/20 text-warning',
-  2: 'bg-muted/20 text-muted',
-  3: 'bg-accent/15 text-accent',
+  1: 'bg-pencil text-[#2A2722]',
+  2: 'bg-surface text-text',
+  3: 'bg-rule text-text',
 };
 
 export default function GameOver() {
@@ -79,7 +81,7 @@ export default function GameOver() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-2">
       <Confetti />
-      <h1 className="mb-8 text-center text-3xl font-bold">{t('over.title')}</h1>
+      <h1 className="mb-8 text-center text-hero font-extrabold">{t('over.title')}</h1>
 
       <div className="mb-8 flex items-end justify-center gap-3" data-testid="podium">
         {ordered.map((r, i) => {
@@ -87,30 +89,35 @@ export default function GameOver() {
           return (
             <motion.div
               key={r.playerId}
-              initial={{ opacity: 0, y: 40 }}
+              initial={{ opacity: 0, y: 32 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
-                delay: 0.15 * (3 - r.rank) + i * 0.05,
+                delay: 0.12 * (3 - r.rank) + i * 0.04,
                 type: 'spring',
-                stiffness: 120,
-                damping: 16,
+                stiffness: 420,
+                damping: 36,
               }}
               className="flex w-28 flex-col items-center gap-2 sm:w-36"
               data-testid={`podium-${r.rank}-${r.playerId}`}
             >
-              {r.rank === 1 && <Crown className="h-6 w-6 text-warning" aria-hidden />}
+              {r.rank === 1 && <Crown className="h-7 w-7 text-brand" aria-hidden />}
               {p && (
                 <Avatar avatarId={p.avatarId} size={r.rank === 1 ? 80 : 64} variant="transparent" />
               )}
-              <p className="max-w-full truncate text-sm font-semibold">{nick(r.playerId)}</p>
+              <p className="relative max-w-full font-display text-base font-extrabold">
+                <span className="block truncate">{nick(r.playerId)}</span>
+                {r.rank === 1 && (
+                  <Scribble className="absolute -bottom-1.5 left-0 h-2 text-brand" delay={0.7} />
+                )}
+              </p>
               <div
                 className={cn(
-                  'flex w-full flex-col items-center justify-start rounded-t-2xl pt-3',
+                  'flex w-full flex-col items-center justify-start rounded-t-[10px] border-2 border-b-0 border-text pt-3',
                   heights[r.rank] ?? 'h-16',
                   tones[r.rank] ?? 'bg-border',
                 )}
               >
-                <span className="font-display text-3xl font-bold">{r.rank}</span>
+                <span className="font-display text-4xl font-extrabold">{r.rank}</span>
                 <span
                   className="text-sm font-semibold tabular-nums"
                   data-testid={`podium-score-${r.playerId}`}
@@ -138,14 +145,14 @@ export default function GameOver() {
       )}
 
       <section aria-labelledby="stats-title" className="mb-8">
-        <h2 id="stats-title" className="mb-3 text-sm font-semibold">
+        <h2 id="stats-title" className="mb-3 text-2xl font-extrabold">
           {t('over.stats')}
         </h2>
         <div className="grid gap-3 sm:grid-cols-3" data-testid="game-stats">
           <StatCard icon={Star} title={t('over.bestAnswer')} testId="stat-best">
             {over.stats.bestAnswers[0] ? (
               <>
-                <p className="text-lg font-semibold">{over.stats.bestAnswers[0].answer}</p>
+                <p className="hand text-3xl leading-none">{over.stats.bestAnswers[0].answer}</p>
                 <p className="text-xs text-muted">
                   {nick(over.stats.bestAnswers[0].playerId)} ·{' '}
                   {catLabel(over.stats.bestAnswers[0].categoryId)} · +
@@ -159,7 +166,7 @@ export default function GameOver() {
           <StatCard icon={Medal} title={t('over.mostUnique')} testId="stat-unique">
             {over.stats.mostUnique ? (
               <>
-                <p className="text-lg font-semibold">{nick(over.stats.mostUnique.playerId)}</p>
+                <p className="hand text-3xl leading-none">{nick(over.stats.mostUnique.playerId)}</p>
                 <p className="text-xs text-muted">
                   {t('over.times', { n: over.stats.mostUnique.count })}
                 </p>
@@ -171,7 +178,7 @@ export default function GameOver() {
           <StatCard icon={Hand} title={t('over.mostStops')} testId="stat-stops">
             {over.stats.mostStops ? (
               <>
-                <p className="text-lg font-semibold">{nick(over.stats.mostStops.playerId)}</p>
+                <p className="hand text-3xl leading-none">{nick(over.stats.mostStops.playerId)}</p>
                 <p className="text-xs text-muted">
                   {t('over.times', { n: over.stats.mostStops.count })}
                 </p>
@@ -220,8 +227,8 @@ function StatCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="space-y-1.5 p-4" data-testid={testId}>
-      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+    <Card className="space-y-2 border-dashed p-4" data-testid={testId}>
+      <p className="label-caps flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" aria-hidden />
         {title}
       </p>

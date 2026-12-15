@@ -146,7 +146,7 @@ export function SettingsForm({ value, onChange, existingPassword = false }: Prop
                 type="button"
                 data-testid="letters-preset-all"
                 onClick={() => set({ letters: [...LETTERS] })}
-                className="rounded-2xl border border-border px-3 py-1.5 text-sm hover:bg-border/40"
+                className="rounded-[10px] border-2 border-text/40 px-3 py-1.5 text-sm hover:bg-border/40"
               >
                 {t('settings.presetAll')}
               </button>
@@ -154,7 +154,7 @@ export function SettingsForm({ value, onChange, existingPassword = false }: Prop
                 type="button"
                 data-testid="letters-preset-easy"
                 onClick={() => set({ letters: [...EASY_LETTERS] })}
-                className="rounded-2xl border border-border px-3 py-1.5 text-sm hover:bg-border/40"
+                className="rounded-[10px] border-2 border-text/40 px-3 py-1.5 text-sm hover:bg-border/40"
               >
                 {t('settings.presetEasy')}
               </button>
@@ -378,7 +378,7 @@ export function SettingsForm({ value, onChange, existingPassword = false }: Prop
             <div
               role="alert"
               data-testid="settings-errors"
-              className="rounded-2xl bg-danger/10 p-3 text-xs text-danger"
+              className="rounded-[10px] bg-danger/10 p-3 text-xs text-danger"
             >
               <p className="mb-1 font-semibold">{t('settings.invalid')}</p>
               <ul className="list-inside list-disc">

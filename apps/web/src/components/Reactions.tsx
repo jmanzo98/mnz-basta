@@ -20,7 +20,7 @@ export function ReactionBar() {
           data-testid={`reaction-${emoji}`}
           aria-label={`${t('reactions.send')} ${emoji}`}
           onClick={() => void emitAck('reaction:send', { emoji })}
-          className="h-10 w-10 rounded-2xl text-xl transition hover:bg-border/40 active:scale-90"
+          className="h-10 w-10 rounded-[10px] text-xl transition hover:bg-border/40 active:scale-90"
         >
           {emoji}
         </button>

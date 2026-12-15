@@ -39,7 +39,7 @@ export function NumberField({
         value={Number.isFinite(value) ? value : ''}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
-        className="h-11 w-full rounded-2xl border border-border bg-surface px-3.5 text-base disabled:opacity-50 sm:text-sm"
+        className="h-11 w-full rounded-[10px] border-2 border-text/40 bg-surface px-3.5 text-base disabled:opacity-50 sm:text-sm"
       />
     </div>
   );
@@ -103,7 +103,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-2xl border border-border p-1"
+      className="inline-flex rounded-[10px] border-2 border-text/40 p-1"
     >
       {options.map((o) => (
         <button

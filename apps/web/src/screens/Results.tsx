@@ -7,6 +7,7 @@ import { toast } from '../store/toasts';
 import { CountUp } from '../components/CountUp';
 import { ReactionBar } from '../components/Reactions';
 import { Avatar } from '../components/ui/Avatar';
+import { Scribble } from '../components/ui/Scribble';
 import { Skeleton } from '../components/ui/Skeleton';
 import { categoryLabel } from '../lib/categories';
 import { cn } from '../lib/cn';
@@ -14,12 +15,13 @@ import { useCountdown } from '../lib/hooks';
 import { useLang, useT } from '../lib/i18n';
 import { useGame } from '../store/game';
 
+// Celdas como anotaciones en tinta: válida (verde), repetida (ocre, trazo discontinuo), anulada (rojo).
 const outcomeStyle: Record<AnswerOutcome, string> = {
-  solo: 'bg-success/15 text-success',
-  unique: 'bg-success/15 text-success',
-  duplicate: 'bg-warning/15 text-warning',
-  invalid: 'bg-danger/15 text-danger',
-  empty: 'bg-danger/10 text-danger',
+  solo: 'border-2 border-success/70 text-success',
+  unique: 'border-2 border-success/70 text-success',
+  duplicate: 'border-2 border-dashed border-warning/80 text-warning',
+  invalid: 'border-2 border-danger/50 text-danger',
+  empty: 'border-2 border-dashed border-danger/40 text-danger',
 };
 
 export default function Results() {
@@ -51,12 +53,9 @@ export default function Results() {
     <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-2">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted">
-            {t('game.round', { n: results.round })}
-          </p>
-          <h1 className="text-2xl font-bold">
-            {t('results.title')} ·{' '}
-            <span className="font-display text-accent">{results.letter}</span>
+          <p className="label-caps">{t('game.round', { n: results.round })}</p>
+          <h1 className="text-3xl font-extrabold">
+            {t('results.title')} · <span className="font-display text-brand">{results.letter}</span>
           </h1>
           {stopper && (
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted">
@@ -88,10 +87,10 @@ export default function Results() {
         </div>
       </div>
 
-      <div className="card overflow-x-auto" data-testid="results-table">
+      <div className="card overflow-x-auto shadow-sheet" data-testid="results-table">
         <table className="w-full min-w-[34rem] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted">
+            <tr className="border-b-2 border-text/80 bg-pencil/25 text-left text-xs font-extrabold uppercase tracking-wider">
               <th scope="col" className="sticky left-0 bg-surface px-3 py-2.5 font-medium">
                 {t('results.player')}
               </th>
@@ -109,12 +108,13 @@ export default function Results() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ s, total }) => {
+            {rows.map(({ s, total }, rowIdx) => {
+              const winner = rowIdx === 0 && total > 0;
               const player = snapshot.players.find((p) => p.id === s.playerId);
               return (
                 <tr
                   key={s.playerId}
-                  className="border-b border-border last:border-0"
+                  className="border-b-2 border-dashed border-border last:border-0"
                   data-testid={`result-row-${s.playerId}`}
                 >
                   <th
@@ -123,7 +123,16 @@ export default function Results() {
                   >
                     <span className="flex items-center gap-2">
                       {player && <Avatar avatarId={player.avatarId} size={32} />}
-                      <span className="max-w-[8rem] truncate">{player?.nickname ?? '?'}</span>
+                      <span className="relative max-w-[8rem] font-bold">
+                        <span className="block truncate">{player?.nickname ?? '?'}</span>
+                        {winner && (
+                          <Scribble
+                            className="absolute -bottom-1.5 left-0 h-2 text-brand"
+                            delay={0.9}
+                            duration={0.5}
+                          />
+                        )}
+                      </span>
                     </span>
                   </th>
                   {categories.map((c) => {
@@ -132,11 +141,17 @@ export default function Results() {
                       <td key={c.id} className="px-2 py-2 align-top">
                         {a && (
                           <div
-                            className={cn('rounded-xl px-2 py-1', outcomeStyle[a.outcome])}
+                            className={cn('rounded-md px-2 py-1', outcomeStyle[a.outcome])}
                             data-testid={`cell-${s.playerId}-${c.id}`}
                             data-outcome={a.outcome}
                           >
-                            <p className="max-w-[7rem] truncate text-xs opacity-90">
+                            <p
+                              className={cn(
+                                'hand max-w-[7rem] truncate text-xl leading-none text-text',
+                                (a.outcome === 'invalid' || a.outcome === 'empty') &&
+                                  'text-muted line-through decoration-danger decoration-2',
+                              )}
+                            >
                               {a.raw.trim() || '—'}
                             </p>
                             <p className="font-semibold tabular-nums">
@@ -163,7 +178,7 @@ export default function Results() {
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-display text-lg font-bold tabular-nums">
+                  <td className="px-3 py-2.5 text-right font-display text-2xl font-extrabold tabular-nums">
                     <CountUp from={total - s.total} to={total} testId={`total-${s.playerId}`} />
                   </td>
                 </tr>
@@ -178,15 +193,24 @@ export default function Results() {
         aria-label={t('results.legend')}
       >
         <li>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-success" aria-hidden />
+          <span
+            className="mr-1.5 inline-block h-3 w-3 rounded-sm border-2 border-success"
+            aria-hidden
+          />
           {t('results.legendUnique')}
         </li>
         <li>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-warning" aria-hidden />
+          <span
+            className="mr-1.5 inline-block h-3 w-3 rounded-sm border-2 border-dashed border-warning"
+            aria-hidden
+          />
           {t('results.legendDuplicate')}
         </li>
         <li>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-danger" aria-hidden />
+          <span
+            className="mr-1.5 inline-block h-3 w-3 rounded-sm border-2 border-danger"
+            aria-hidden
+          />
           {t('results.legendInvalid')}
         </li>
       </ul>

@@ -73,8 +73,10 @@ export function Chat() {
               <span className="text-xs text-muted">{m.nickname}</span>
               <span
                 className={cn(
-                  'max-w-[90%] break-words rounded-2xl px-3 py-1.5 text-sm',
-                  m.playerId === selfId ? 'bg-accent on-accent' : 'bg-border/60',
+                  'max-w-[90%] break-words rounded-[10px] px-3 py-1.5 text-sm',
+                  m.playerId === selfId
+                    ? 'bg-accent on-accent'
+                    : 'border-2 border-border bg-surface',
                 )}
               >
                 {m.text}
@@ -92,7 +94,7 @@ export function Chat() {
           value={text}
           maxLength={LIMITS.chatMax}
           onChange={(e) => setText(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-2xl border border-border bg-surface px-3.5 text-base sm:text-sm"
+          className="h-11 min-w-0 flex-1 rounded-[10px] border-2 border-text/40 bg-surface px-3.5 text-base sm:text-sm"
         />
         <Button
           type="submit"

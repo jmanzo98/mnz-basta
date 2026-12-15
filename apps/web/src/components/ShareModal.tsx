@@ -61,7 +61,7 @@ export function ShareModal({ open, onClose, link, code, roomName }: Props) {
   return (
     <Modal open={open} onClose={onClose} title={t('share.title')} testId="share-modal">
       <div className="space-y-4 text-center">
-        <div className="mx-auto w-56 rounded-2xl bg-white p-3 shadow-inner">
+        <div className="mx-auto w-56 rounded-[10px] bg-white p-3 shadow-inner">
           {qr ? (
             <img src={qr} alt={t('share.qrAlt', { code })} className="h-full w-full" />
           ) : (
@@ -69,7 +69,7 @@ export function ShareModal({ open, onClose, link, code, roomName }: Props) {
           )}
         </div>
         <p className="text-sm text-muted">{t('share.scan')}</p>
-        <p className="font-mono text-2xl font-bold tracking-[0.3em]">{code}</p>
+        <p className="font-display text-4xl font-extrabold tracking-[0.25em] text-brand">{code}</p>
         <div className="flex flex-col gap-2">
           {canShare && (
             <Button size="lg" data-testid="share-native" onClick={() => void share()}>

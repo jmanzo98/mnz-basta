@@ -5,6 +5,7 @@ import { ReactionBar } from '../components/Reactions';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
+import { Stamp } from '../components/ui/Stamp';
 import { Timer } from '../components/ui/Timer';
 import { categoryLabel } from '../lib/categories';
 import { cn } from '../lib/cn';
@@ -66,8 +67,12 @@ export default function Validation() {
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-2">
       <div className="mb-5 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold">{t('vote.title')}</h1>
-          <p className="text-sm text-muted" data-testid="vote-pending" aria-live="polite">
+          <h1 className="text-3xl font-extrabold">{t('vote.title')}</h1>
+          <p
+            className="text-sm font-semibold text-muted"
+            data-testid="vote-pending"
+            aria-live="polite"
+          >
             {pending > 0 ? t('vote.pending', { n: pending }) : t('vote.allVoted')}
           </p>
         </div>
@@ -114,16 +119,17 @@ export default function Validation() {
           return (
             <section
               key={cat.id}
-              className="card overflow-hidden"
+              className="card overflow-hidden shadow-sheet"
               data-testid={`vote-category-${cat.id}`}
             >
-              <h2 className="border-b border-border bg-border/20 px-4 py-2.5 text-sm font-semibold">
+              <h2 className="flex items-baseline gap-2 border-b-2 border-text/80 bg-pencil/25 px-4 py-2.5 text-lg font-extrabold">
                 {categoryLabel(cat, lang)}
-                <span className="ml-2 font-display text-accent">{snapshot.letter}</span>
+                <span className="font-display text-brand">{snapshot.letter}</span>
               </h2>
-              <ul className="divide-y divide-border">
-                {rows.map((e) => (
+              <ul className="sheet-lined divide-y-2 divide-dashed divide-border">
+                {rows.map((e, i) => (
                   <EntryRow
+                    index={i}
                     key={`${e.playerId}-${e.categoryId}`}
                     entry={e}
                     isSelf={e.playerId === snapshot.selfId}
@@ -171,12 +177,14 @@ function reasonChips(entry: VoteEntry, t: ReturnType<typeof useT>) {
 }
 
 function EntryRow({
+  index,
   entry,
   isSelf,
   isHost,
   onVote,
   onOverride,
 }: {
+  index: number;
   entry: VoteEntry;
   isSelf: boolean;
   isHost: boolean;
@@ -190,6 +198,10 @@ function EntryRow({
   const key = `${entry.playerId}-${entry.categoryId}`;
   const chips = reasonChips(entry, t);
   const showOverride = isHost && !empty && entry.outcome === 'tie' && entry.up + entry.down > 0;
+  const decided = entry.up + entry.down > 0 && entry.outcome !== 'tie';
+  const struck = entry.auto.status === 'invalid' || (decided && entry.outcome === 'invalid');
+  // Sellos en cascada por fila (stagger ~90 ms).
+  const delay = 0.15 + index * 0.09;
   const reasons = entry.auto.reasons
     .filter((r): r is Exclude<AutoReason, 'empty'> => r !== 'empty')
     .map((r) => t(`reason.${r}`));
@@ -202,37 +214,46 @@ function EntryRow({
     >
       <div className="order-1 flex min-w-0 items-center gap-2">
         {player && <Avatar avatarId={player.avatarId} size={32} />}
-        <span className="truncate text-sm text-muted">{player?.nickname ?? '?'}</span>
+        <span className="truncate text-sm font-bold">{player?.nickname ?? '?'}</span>
       </div>
       <div className="order-3 col-span-2 min-w-0 sm:order-2 sm:col-span-1">
         <p
-          className={cn('break-words text-base font-medium', empty && 'text-muted')}
+          className={cn(
+            'hand break-words text-[1.75rem] leading-none',
+            empty && 'text-muted',
+            struck && 'text-muted line-through decoration-danger decoration-[3px]',
+          )}
           data-testid={`vote-answer-${key}`}
         >
           {empty ? '—' : entry.answer}
         </p>
-        {chips.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {chips.map((c) => (
-              <span
+        {(chips.length > 0 || (decided && votable)) && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {chips.map((c, ci) => (
+              <Stamp
                 key={c.key}
                 data-testid={`chip-${c.key}-${key}`}
-                title={reasons.join(', ')}
-                className={cn(
-                  'chip',
-                  c.tone === 'warning'
-                    ? 'border-warning/40 text-warning'
-                    : 'border-danger/40 text-danger',
-                )}
+                tone={c.key === 'repeated' ? 'dup' : c.tone === 'warning' ? 'ink' : 'bad'}
+                delay={delay + ci * 0.06}
               >
                 {c.icon === 'dup' ? (
                   <Copy className="h-3 w-3" aria-hidden />
                 ) : (
                   <AlertTriangle className="h-3 w-3" aria-hidden />
                 )}
-                {c.label}
-              </span>
+                <span title={reasons.join(', ')}>{c.label}</span>
+              </Stamp>
             ))}
+            {decided && votable && (
+              <Stamp
+                key={entry.outcome}
+                tone={entry.outcome === 'valid' ? 'ok' : 'bad'}
+                delay={0.05}
+                data-testid={`vote-stamp-${key}`}
+              >
+                {entry.outcome === 'valid' ? t('vote.stampValid') : t('vote.stampInvalid')}
+              </Stamp>
+            )}
           </div>
         )}
       </div>
@@ -248,10 +269,10 @@ function EntryRow({
                 aria-pressed={entry.myVote === true}
                 onClick={() => onVote(true)}
                 className={cn(
-                  'inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-2xl border px-2.5 text-sm font-semibold transition active:scale-95',
+                  'inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-[10px] border-2 px-2.5 text-sm font-bold transition duration-micro ease-ink active:translate-y-0.5',
                   entry.myVote === true
-                    ? 'border-success bg-success/15 text-success'
-                    : 'border-border hover:bg-border/40',
+                    ? 'border-text bg-success on-brand shadow-press-sm'
+                    : 'border-text/50 hover:border-text',
                 )}
               >
                 <ThumbsUp className="h-4 w-4" aria-hidden />
@@ -264,10 +285,10 @@ function EntryRow({
                 aria-pressed={entry.myVote === false}
                 onClick={() => onVote(false)}
                 className={cn(
-                  'inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-2xl border px-2.5 text-sm font-semibold transition active:scale-95',
+                  'inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-[10px] border-2 px-2.5 text-sm font-bold transition duration-micro ease-ink active:translate-y-0.5',
                   entry.myVote === false
-                    ? 'border-danger bg-danger/15 text-danger'
-                    : 'border-border hover:bg-border/40',
+                    ? 'border-text bg-danger on-brand shadow-press-sm'
+                    : 'border-text/50 hover:border-text',
                 )}
               >
                 <ThumbsDown className="h-4 w-4" aria-hidden />
@@ -279,7 +300,10 @@ function EntryRow({
         </div>
       )}
       {showOverride && (
-        <div className="flex w-full items-center justify-end gap-2" data-testid={`override-${key}`}>
+        <div
+          className="order-5 col-span-2 flex flex-wrap items-center justify-end gap-2 sm:col-span-3"
+          data-testid={`override-${key}`}
+        >
           <span className="text-xs text-warning">{t('vote.tie')}</span>
           <Button
             size="sm"

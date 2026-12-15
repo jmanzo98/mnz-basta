@@ -1,6 +1,8 @@
 import { LIMITS, startsWithLetter } from '@basta/shared';
 import { Check, Eye, Hand, X } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Stamp } from '../components/ui/Stamp';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { Timer } from '../components/ui/Timer';
@@ -50,6 +52,16 @@ export default function Game() {
     }
   }, [seconds, unlimited, t]);
 
+  // Momento BASTA: sello grande + sacudida corta + vibración, para todos los jugadores.
+  const [stampShown, setStampShown] = useState(false);
+  useEffect(() => {
+    if (!stoppedBy) return;
+    setStampShown(true);
+    vibrate([40, 30, 60]);
+    const id = setTimeout(() => setStampShown(false), 900);
+    return () => clearTimeout(id);
+  }, [stoppedBy]);
+
   useEffect(() => {
     if (stoppedBy && snapshot) {
       const who = snapshot.players.find((p) => p.id === stoppedBy.by)?.nickname ?? '';
@@ -87,19 +99,36 @@ export default function Game() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-2 lg:pb-10">
+    <main
+      className={cn(
+        'mx-auto w-full max-w-5xl px-4 pb-32 pt-2 lg:pb-10',
+        stampShown && 'animate-stamp-shake',
+      )}
+    >
+      <AnimatePresence>
+        {stampShown && (
+          <div
+            className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center"
+            aria-hidden
+          >
+            <Stamp tone="brand" size="xl">
+              {t('game.stop')}
+            </Stamp>
+          </div>
+        )}
+      </AnimatePresence>
       <div className="sr-only-live" aria-live="polite" data-testid="game-announce">
         {announce}
       </div>
 
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted" data-testid="game-round">
+          <p className="label-caps" data-testid="game-round">
             {t('game.round', { n: snapshot.round })}
           </p>
-          <div className="mt-1 inline-flex items-center justify-center rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/15 to-accent/5 px-7 py-3 shadow-[0_10px_30px_-12px_rgb(var(--accent)/0.5)]">
+          <div className="mt-2 inline-flex h-28 w-24 items-center justify-center rounded-[14px] border-[3px] border-text bg-surface shadow-press sm:h-32 sm:w-28">
             <span
-              className="animate-letter-pop font-display text-7xl font-bold leading-none text-accent sm:text-8xl"
+              className="font-display text-7xl font-extrabold leading-none text-brand sm:text-8xl"
               data-testid="game-letter"
               aria-label={t('game.letterIs', { letter })}
             >
@@ -119,7 +148,7 @@ export default function Game() {
         <div
           role="alert"
           data-testid="game-grace"
-          className="mb-4 flex items-center gap-2 rounded-2xl bg-danger/10 px-4 py-3 text-sm font-semibold text-danger"
+          className="mb-4 flex items-center gap-2 rounded-[10px] border-2 border-brand bg-brand/10 px-4 py-3 text-sm font-bold text-brand"
         >
           <Hand className="h-4 w-4" aria-hidden />
           {t('game.stoppedBy', { name: stopperName })} · {t('game.graceLeft', { n: seconds ?? 0 })}
@@ -128,7 +157,7 @@ export default function Game() {
 
       {!isPlayer && (
         <div
-          className="mb-4 flex items-center gap-2 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-accent"
+          className="mb-4 flex items-center gap-2 rounded-[10px] border-2 border-dashed border-accent px-4 py-3 text-sm font-semibold text-accent"
           data-testid="game-spectating"
         >
           <Eye className="h-4 w-4" aria-hidden />
@@ -139,10 +168,11 @@ export default function Game() {
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="space-y-3"
+          className="card relative overflow-hidden py-3 pl-10 pr-3 shadow-sheet sm:pl-12"
           aria-label={t('game.answers')}
           data-testid="game-answers"
         >
+          <span aria-hidden className="absolute inset-y-0 left-6 w-0.5 bg-margin sm:left-8" />
           {categories.map((c, idx) => {
             const value = answers[c.id] ?? '';
             const filled = value.trim() !== '';
@@ -150,9 +180,9 @@ export default function Game() {
             const label = categoryLabel(c, lang);
             const inputId = `answer-${c.id}`;
             return (
-              <div key={c.id} className="card flex items-center gap-3 p-3 sm:p-4">
+              <div key={c.id} className="flex items-end gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <label htmlFor={inputId} className="mb-1 block text-xs font-medium text-muted">
+                  <label htmlFor={inputId} className="label-caps block">
                     {label}
                   </label>
                   <input
@@ -172,7 +202,7 @@ export default function Game() {
                     onChange={(e) => setAnswer(c.id, e.target.value)}
                     onBlur={() => void flush()}
                     onKeyDown={(e) => onKeyDown(e, idx)}
-                    className="h-11 w-full rounded-xl border border-border bg-bg px-3 text-lg sm:text-base"
+                    className="hand h-12 w-full border-0 border-b-2 border-rule bg-transparent px-1 text-[1.9rem] leading-none text-text transition-colors duration-micro placeholder:text-muted/50 focus:border-accent focus:outline-none focus-visible:ring-0 disabled:opacity-60"
                   />
                 </div>
                 <span
@@ -182,10 +212,10 @@ export default function Game() {
                   className={cn(
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
                     ok
-                      ? 'bg-success/15 text-success'
+                      ? 'border-2 border-success text-success'
                       : filled
-                        ? 'bg-danger/15 text-danger'
-                        : 'text-transparent',
+                        ? 'border-2 border-danger text-danger'
+                        : 'border-2 border-dashed border-border text-transparent',
                   )}
                 >
                   {ok ? (
@@ -204,7 +234,7 @@ export default function Game() {
 
         <aside className="space-y-4">
           <div className="card p-4">
-            <h2 className="mb-3 text-sm font-semibold">{t('game.rivals')}</h2>
+            <h2 className="mb-3 text-lg font-extrabold">{t('game.rivals')}</h2>
             <ul className="space-y-3" data-testid="rival-list">
               {rivals.length === 0 && <li className="text-xs text-muted">{t('game.noRivals')}</li>}
               {rivals.map((p) => (
@@ -229,10 +259,10 @@ export default function Game() {
                     aria-valuemin={0}
                     aria-valuemax={categories.length}
                     aria-valuenow={p.filledCount}
-                    className="h-1.5 overflow-hidden rounded-full bg-border"
+                    className="h-2.5 overflow-hidden rounded-full border-2 border-text/70 bg-surface"
                   >
                     <div
-                      className="h-full rounded-full bg-accent transition-all"
+                      className="h-full bg-pencil transition-[width] duration-move ease-ink"
                       style={{
                         width: `${(p.filledCount / Math.max(1, categories.length)) * 100}%`,
                       }}
@@ -244,7 +274,7 @@ export default function Game() {
           </div>
 
           {isPlayer && (
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-text bg-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
               <p
                 className="mb-2 hidden text-center text-xs text-muted lg:block"
                 data-testid="game-progress"
@@ -253,9 +283,9 @@ export default function Game() {
               </p>
               <Button
                 ref={stopRef}
-                variant="danger"
-                size="lg"
-                className="w-full text-lg tracking-wide"
+                variant="primary"
+                size="xl"
+                className="w-full"
                 data-testid="game-stop"
                 disabled={!canStop}
                 loading={stopping}

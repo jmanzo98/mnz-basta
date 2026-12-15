@@ -41,9 +41,9 @@ export default function Create() {
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {t('common.back')}
       </Link>
-      <h1 className="mb-6 text-2xl font-bold">{t('create.title')}</h1>
+      <h1 className="mb-6 text-hero font-extrabold">{t('create.title')}</h1>
       <SettingsForm value={draft} onChange={setDraft} />
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/90 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 py-3">
         <div className="mx-auto flex max-w-5xl justify-end">
           <Button
             size="lg"

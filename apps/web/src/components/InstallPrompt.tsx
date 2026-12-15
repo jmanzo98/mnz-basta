@@ -65,11 +65,11 @@ export function InstallPrompt() {
   return (
     <div
       data-testid="install-prompt"
-      className="mx-auto mb-6 flex max-w-md items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left shadow-sm"
+      className="mx-auto mb-6 flex max-w-md items-center gap-3 rounded-[10px] border-2 border-text/40 bg-surface px-4 py-3 text-left shadow-sm"
     >
       <img src="/icon-192.png" alt="" className="h-10 w-10 rounded-xl" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{t('install.title')}</p>
+        <p className="text-sm font-extrabold">{t('install.title')}</p>
         <p className="text-xs text-muted">
           {event ? (
             t('install.hint')

@@ -2,30 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * MNZ Basta · Sistema "Papel y lápiz"
+ * Claro = hoja de cuaderno. Oscuro = pizarrón con tiza.
+ * Colores en "R G B" para usarlos con opacidad desde Tailwind.
+ * Contraste AA verificado: text/muted sobre bg y surface; on-accent/on-brand sobre accent/brand.
+ */
 :root {
-  --bg: 250 250 249; /* #FAFAF9 */
-  --surface: 255 255 255; /* #FFFFFF */
-  --border: 231 229 228; /* #E7E5E4 */
-  --text: 28 25 23; /* #1C1917 */
-  --muted: 120 113 108; /* #78716C */
-  --accent: 79 70 229; /* #4F46E5 */
-  --success: 22 163 74; /* #16A34A */
-  --danger: 220 38 38; /* #DC2626 */
-  --warning: 217 119 6; /* #D97706 */
+  --bg: 245 238 220; /* papel #F5EEDC */
+  --surface: 251 246 234; /* hoja #FBF6EA */
+  --border: 214 202 175; /* borde de hoja #D6CAAF */
+  --text: 42 39 34; /* grafito #2A2722 */
+  --muted: 104 97 84; /* grafito suave #686154 (5.4:1 sobre hoja) */
+  --accent: 37 64 132; /* tinta azul de bolígrafo #254084 */
+  --brand: 199 54 31; /* rojo tomate #C7361F */
+  --pencil: 242 183 5; /* amarillo lápiz nº2 #F2B705 */
+  --success: 47 107 71; /* tinta verde #2F6B47 */
+  --danger: 179 38 30; /* lápiz rojo de maestra #B3261E */
+  --warning: 138 90 18; /* tinta ocre (repetida) #8A5A12 */
+  --rule: 196 214 228; /* renglón #C4D6E4 */
+  --margin: 226 150 140; /* línea de margen #E2968C */
+  --ink-on: 251 246 234; /* texto sobre tinta/tomate */
+  --grain-opacity: 0.07;
   color-scheme: light;
 }
 
 .dark {
-  --bg: 15 15 16; /* #0F0F10 */
-  --surface: 24 24 27; /* #18181B */
-  --border: 39 39 42; /* #27272A */
-  --text: 244 244 245; /* #F4F4F5 */
-  --muted: 161 161 170; /* #A1A1AA */
-  --accent: 129 140 248; /* #818CF8 */
-  --success: 74 222 128; /* #4ADE80 */
-  --danger: 248 113 113; /* #F87171 */
-  --warning: 251 191 36; /* #FBBF24 */
+  --bg: 30 42 36; /* pizarrón #1E2A24 */
+  --surface: 38 53 45; /* pizarrón claro #26352D */
+  --border: 66 86 74; /* #42564A */
+  --text: 238 234 223; /* tiza #EEEADF */
+  --muted: 169 181 168; /* tiza tenue #A9B5A8 */
+  --accent: 157 184 240; /* tiza azul #9DB8F0 */
+  --brand: 255 122 92; /* tomate tiza #FF7A5C */
+  --pencil: 245 201 74; /* tiza amarilla #F5C94A */
+  --success: 143 214 168; /* #8FD6A8 */
+  --danger: 255 138 117; /* #FF8A75 */
+  --warning: 245 201 74; /* #F5C94A */
+  --rule: 52 70 60; /* renglón de tiza #34463C */
+  --margin: 122 74 66; /* #7A4A42 */
+  --ink-on: 30 42 36;
+  --grain-opacity: 0.1;
   color-scheme: dark;
+}
+
+/* Movimiento: tokens compartidos con lib/motion.ts */
+:root {
+  --ease-ink: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-micro: 150ms;
+  --dur-move: 260ms;
+  --dur-moment: 700ms;
 }
 
 @layer base {
@@ -36,23 +62,69 @@
   }
   body {
     @apply bg-bg font-sans text-text antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: -0.01em;
   }
   :focus-visible {
     @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-bg;
   }
-  /* El texto sobre el color de acento/estado usa blanco (claro) u oscuro (oscuro) para mantener contraste AA */
-  .on-accent {
-    color: rgb(var(--bg));
+  .on-accent,
+  .on-brand {
+    color: rgb(var(--ink-on));
+  }
+  ::selection {
+    background: rgb(var(--pencil) / 0.55);
+    color: rgb(var(--text));
   }
 }
 
 @layer components {
+  /* Hoja: borde de grafito, sin sombras difusas. */
   .card {
-    @apply rounded-2xl border border-border bg-surface shadow-soft;
+    @apply rounded-[12px] border-2 border-text/80 bg-surface;
+  }
+  /* Hoja con renglones de cuaderno (pantalla de juego y validación). */
+  .sheet-lined {
+    background-color: rgb(var(--surface));
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(2rem - 1px),
+      rgb(var(--rule)) calc(2rem - 1px),
+      rgb(var(--rule)) 2rem
+    );
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-md border-2 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide;
   }
+  /* Etiqueta tipo "rótulo" en mayúsculas */
+  .label-caps {
+    @apply text-xs font-extrabold uppercase tracking-[0.12em] text-muted;
+  }
+  /* Respuesta escrita a mano */
+  .hand {
+    @apply font-hand font-bold;
+    letter-spacing: 0.01em;
+  }
+}
+
+/* Grano de papel / polvo de tiza: SVG de ruido de <1 KB, sin imágenes. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .15 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark body::before {
+  filter: invert(1);
 }
 
 .sr-only-live {
@@ -64,13 +136,14 @@
   white-space: nowrap;
 }
 
+/* Movimiento reducido: sin desplazamientos, solo cambios de opacidad. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
     scroll-behavior: auto !important;
   }
 }
@@ -86,66 +159,60 @@
   }
 }
 .float-up {
-  animation: float-up 2.2s ease-out forwards;
+  animation: float-up 2.2s var(--ease-ink) forwards;
 }
 
 @keyframes skeleton {
   50% {
-    opacity: 0.5;
+    opacity: 0.45;
   }
 }
 .skeleton {
-  @apply rounded-xl bg-border;
+  @apply rounded-[10px] bg-border/60;
   animation: skeleton 1.4s ease-in-out infinite;
 }
 
-/* Contraste AA del texto pequeño en modo claro (los tokens base se conservan para fondos/bordes). */
-:root:not(.dark) .text-success {
-  color: rgb(21 128 61); /* #15803D */
-}
-:root:not(.dark) .text-warning {
-  color: rgb(180 83 9); /* #B45309 */
-}
-
 @keyframes row-in {
+  /* Solo desplazamiento: sin opacidad, el texto mantiene contraste AA desde el primer frame. */
   from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-4px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 .animate-row-in {
-  animation: row-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  animation: row-in var(--dur-move) var(--ease-ink);
 }
 
-/* Ambiente: resplandor suave de acento detrás del contenido */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60rem 28rem at 15% -10%, rgb(var(--accent) / 0.1), transparent 60%),
-    radial-gradient(50rem 24rem at 100% 0%, rgb(var(--danger) / 0.06), transparent 60%);
-}
-
-@keyframes letter-pop {
-  0% {
-    transform: scale(0.6) rotate(-6deg);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.12) rotate(2deg);
-    opacity: 1;
-  }
+/* Sacudida corta de pantalla al estamparse el BASTA. */
+@keyframes stamp-shake {
+  0%,
   100% {
     transform: none;
   }
+  20% {
+    transform: translate(-3px, 2px);
+  }
+  45% {
+    transform: translate(3px, -2px);
+  }
+  70% {
+    transform: translate(-1px, 1px);
+  }
 }
-.animate-letter-pop {
-  animation: letter-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+.animate-stamp-shake {
+  animation: stamp-shake 280ms var(--ease-ink);
+}
+
+/* Subrayado a mano: se dibuja con stroke-dashoffset (pathLength=1). */
+.scribble-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: scribble-draw 600ms var(--ease-ink) both;
+}
+@keyframes scribble-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }

@@ -92,7 +92,7 @@ export default function Lobby() {
 
   const chatPanel = (
     <Card className="flex h-[28rem] flex-col p-4 lg:h-[34rem]" data-testid="chat-panel">
-      <h2 className="mb-3 text-sm font-semibold">{t('chat.title')}</h2>
+      <h2 className="mb-3 text-lg font-extrabold">{t('chat.title')}</h2>
       <div className="min-h-0 flex-1">
         <Chat />
       </div>
@@ -111,8 +111,8 @@ export default function Lobby() {
       <div className="space-y-6">
         <Card className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-muted">{t('lobby.room')}</p>
-            <h1 className="truncate text-xl font-bold" data-testid="room-name">
+            <p className="label-caps">{t('lobby.room')}</p>
+            <h1 className="truncate text-3xl font-extrabold" data-testid="room-name">
               {s.name}
             </h1>
             <p className="mt-1 text-sm text-muted">
@@ -159,7 +159,7 @@ export default function Lobby() {
         </Card>
 
         <section aria-labelledby="players-title">
-          <h2 id="players-title" className="mb-3 text-sm font-semibold">
+          <h2 id="players-title" className="mb-3 text-lg font-extrabold">
             {t('lobby.players', { n: players.length, max: s.maxPlayers })}
           </h2>
           <ul className="grid gap-2 sm:grid-cols-2" data-testid="player-list">
@@ -290,7 +290,7 @@ export default function Lobby() {
               setChatOpen(true);
               setSeenChat(unread);
             }}
-            className="on-accent fixed bottom-4 right-4 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full bg-accent shadow-soft"
+            className="on-accent fixed bottom-4 right-4 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-text bg-accent shadow-press-sm"
             aria-label={t('chat.open')}
           >
             <MessageCircle className="h-6 w-6" aria-hidden />

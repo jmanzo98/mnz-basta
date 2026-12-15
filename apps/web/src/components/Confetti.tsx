@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-const COLORS = ['#818cf8', '#f87171', '#fbbf24', '#34d399', '#60a5fa', '#f472b6'];
+// Recortes de papel: tomate, lápiz nº2, tinta azul, tinta verde y hoja.
+const COLORS = ['#C7361F', '#F2B705', '#254084', '#2F6B47', '#FBF6EA', '#E2968C'];
 
 interface Piece {
   x: number;

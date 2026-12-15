@@ -49,7 +49,7 @@ export function AvatarPicker({ selectedId, onSelect }: Props) {
           type="button"
           data-testid="avatar-random"
           onClick={() => onSelect(randomAvatarId())}
-          className="inline-flex h-10 items-center gap-2 rounded-2xl border border-border px-3 text-sm font-medium transition hover:bg-border/40 active:scale-95"
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border-2 border-text/60 px-3 text-sm font-bold transition duration-micro hover:border-text active:translate-y-0.5"
         >
           <Shuffle className="h-4 w-4" aria-hidden />
           {t('avatar.random')}
@@ -80,9 +80,9 @@ export function AvatarPicker({ selectedId, onSelect }: Props) {
               onClick={() => onSelect(avatar.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-2xl p-1.5 transition focus-visible:ring-2 focus-visible:ring-accent',
+                'flex flex-col items-center gap-1 rounded-[10px] p-1.5 transition focus-visible:ring-2 focus-visible:ring-accent',
                 selected
-                  ? 'bg-accent/10 ring-4 ring-accent ring-offset-2 ring-offset-bg'
+                  ? 'bg-pencil/30 ring-[3px] ring-text ring-offset-2 ring-offset-surface'
                   : 'opacity-90 hover:scale-105 hover:opacity-100',
               )}
             >

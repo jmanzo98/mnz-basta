@@ -5,7 +5,7 @@ import { Logo } from './Logo';
 import { useUi } from '../store/ui';
 
 const iconBtn =
-  'inline-flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-border/40 hover:text-text';
+  'inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-muted hover:bg-border/40 hover:text-text';
 
 export function Header() {
   const t = useT();

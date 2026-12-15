@@ -66,7 +66,7 @@ function RowView({ cat, index, lifted, onRemove, handleProps }: RowViewProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-2xl border bg-surface px-2 py-1 transition-shadow',
+        'flex items-center gap-2 rounded-[10px] border bg-surface px-2 py-1 transition-shadow',
         lifted
           ? 'scale-[1.03] cursor-grabbing border-accent shadow-[0_12px_32px_-8px_rgb(var(--accent)/0.45)]'
           : 'border-border hover:border-accent/40',
@@ -325,7 +325,7 @@ export function CategoriesSection({ value, onChange }: Props) {
         {sets.length > 0 && (
           <ul className="flex flex-wrap gap-2" data-testid="cat-sets">
             {sets.map((s) => (
-              <li key={s.name} className="flex items-center rounded-2xl border border-border">
+              <li key={s.name} className="flex items-center rounded-[10px] border-2 border-text/40">
                 <button
                   type="button"
                   data-testid={`set-load-${s.name}`}

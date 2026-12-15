@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Conteo animado de un valor numérico (respeta prefers-reduced-motion). */
-export function CountUp({ from, to, durationMs = 1100, testId, className }: Props) {
+export function CountUp({ from, to, durationMs = 800, testId, className }: Props) {
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [value, setValue] = useState(reduced ? to : from);
 

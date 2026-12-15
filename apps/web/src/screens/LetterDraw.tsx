@@ -1,12 +1,19 @@
 import { LETTERS } from '@basta/shared';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { Stamp } from '../components/ui/Stamp';
 import { useMediaQuery } from '../lib/hooks';
 import { useT } from '../lib/i18n';
+import { ease, spring } from '../lib/motion';
+import { vibrate } from '../lib/sound';
 import { useGame } from '../store/game';
 
 const SPIN_MS = 2000;
 
-/** Ruleta de letras (~2 s) que termina en la letra sorteada. */
+/**
+ * Sorteo de letra como tipos de imprenta: los tipos pasan por la ventana,
+ * se frenan y el último cae con peso. Con movimiento reducido solo cambia la opacidad.
+ */
 export default function LetterDraw() {
   const t = useT();
   const snapshot = useGame((s) => s.snapshot);
@@ -15,6 +22,7 @@ export default function LetterDraw() {
   const target = draw?.letter ?? snapshot?.letter ?? null;
   const [shown, setShown] = useState<string>('?');
   const [spinning, setSpinning] = useState(true);
+  const [stepMs, setStepMs] = useState(50);
 
   useEffect(() => {
     if (!target) return;
@@ -33,38 +41,66 @@ export default function LetterDraw() {
       if (elapsed >= SPIN_MS) {
         setShown(target);
         setSpinning(false);
+        vibrate(25);
         return;
       }
       i = (i + 1) % pool.length;
       setShown(pool[i] ?? target);
-      // La ruleta se frena: 50 ms al principio → 220 ms al final.
-      timer = setTimeout(step, 50 + (elapsed / SPIN_MS) * 170);
+      // Se frena: 50 ms al principio → 240 ms al final.
+      const next = 50 + (elapsed / SPIN_MS) * 190;
+      setStepMs(next);
+      timer = setTimeout(step, next);
     };
     step();
     return () => clearTimeout(timer);
   }, [target, draw, reduced]);
 
+  const slide = Math.min(0.2, (stepMs / 1000) * 0.85);
+
   return (
-    <main className="flex min-h-[70vh] flex-col items-center justify-center gap-6 px-4 text-center">
-      <p className="text-sm uppercase tracking-widest text-muted">
-        {t('game.round', { n: snapshot?.round ?? 1 })}
-      </p>
-      <div
-        className="flex h-56 w-56 items-center justify-center rounded-[2.5rem] border border-border bg-surface shadow-soft"
-        data-testid="draw-box"
-      >
-        <span
-          className={`font-display text-[9rem] font-bold leading-none ${spinning ? 'text-muted' : 'text-accent'}`}
-          data-testid="draw-letter"
-          data-spinning={spinning}
-          aria-hidden
+    <main className="flex min-h-[70vh] flex-col items-center justify-center gap-7 px-4 text-center">
+      <p className="label-caps">{t('game.round', { n: snapshot?.round ?? 1 })}</p>
+      <div className="relative">
+        <div
+          className="relative flex h-56 w-48 items-center justify-center overflow-hidden rounded-[18px] border-[3px] border-text bg-surface shadow-press sm:h-64 sm:w-56"
+          data-testid="draw-box"
         >
-          {shown}
-        </span>
+          {/* guías de la ventana del componedor */}
+          <span aria-hidden className="absolute inset-x-0 top-6 h-0.5 bg-rule" />
+          <span aria-hidden className="absolute inset-x-0 bottom-6 h-0.5 bg-rule" />
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={`${shown}-${spinning}`}
+              initial={reduced ? { opacity: 0 } : { y: '-110%' }}
+              animate={reduced ? { opacity: 1 } : { y: 0 }}
+              exit={reduced ? { opacity: 0 } : { y: '110%' }}
+              transition={spinning ? { duration: slide, ease: 'linear' } : spring}
+              className={`text-letter font-display font-extrabold ${spinning ? 'text-text/35' : 'text-brand'}`}
+              data-testid="draw-letter"
+              data-spinning={spinning}
+              aria-hidden
+            >
+              {shown}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+        {!spinning && (
+          <div className="absolute -bottom-5 -right-8">
+            <Stamp tone="ink" delay={0.12}>
+              {t('game.letterStamp')}
+            </Stamp>
+          </div>
+        )}
       </div>
-      <p aria-live="assertive" className="text-lg font-medium">
+      <motion.p
+        aria-live="assertive"
+        className="font-display text-xl font-extrabold"
+        initial={false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2, ease }}
+      >
         {spinning ? t('game.drawing') : t('game.letterIs', { letter: shown })}
-      </p>
+      </motion.p>
     </main>
   );
 }

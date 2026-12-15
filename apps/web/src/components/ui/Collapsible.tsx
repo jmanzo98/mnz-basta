@@ -24,7 +24,7 @@ export function Collapsible({ title, summary, defaultOpen = false, testId, child
           data-testid={`${testId}-toggle`}
           className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
         >
-          <span className="font-semibold">{title}</span>
+          <span className="font-display text-lg font-bold">{title}</span>
           <span className="flex items-center gap-2 text-sm text-muted">
             {summary && <span className="hidden sm:inline">{summary}</span>}
             <ChevronDown
@@ -35,7 +35,7 @@ export function Collapsible({ title, summary, defaultOpen = false, testId, child
         </button>
       </h3>
       {open && (
-        <div id={id} className="border-t border-border p-5">
+        <div id={id} className="border-t-2 border-dashed border-border p-5">
           {children}
         </div>
       )}

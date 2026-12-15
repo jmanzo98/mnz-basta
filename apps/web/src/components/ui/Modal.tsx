@@ -58,7 +58,7 @@ export function Modal({ open, title, onClose, children, side, testId, wide }: Mo
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex bg-black/40 p-3 backdrop-blur-[2px]',
+        'fixed inset-0 z-50 flex bg-black/40 p-3-[2px]',
         side === 'right'
           ? 'justify-end'
           : side === 'bottom'
@@ -82,7 +82,7 @@ export function Modal({ open, title, onClose, children, side, testId, wide }: Mo
         )}
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <h2 id={titleId} className="text-base font-semibold">
+          <h2 id={titleId} className="text-xl font-extrabold">
             {title}
           </h2>
           <button

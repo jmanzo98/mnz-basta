@@ -97,14 +97,18 @@ export default function Home() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6">
-      <div className="mb-10 text-center">
-        <Logo className="text-6xl sm:text-7xl" />
-        <p className="mx-auto mt-3 max-w-md text-muted">{t('home.tagline')}</p>
+      <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <Logo className="text-hero" />
+        <p className="max-w-xs text-base font-semibold text-muted sm:text-right">
+          {t('home.tagline')}
+        </p>
       </div>
       <InstallPrompt />
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_1fr]">
-        <Card className="space-y-5 self-start">
+        <Card className="relative space-y-5 self-start pl-9 shadow-sheet">
+          <span aria-hidden className="absolute inset-y-0 left-6 w-0.5 bg-margin" />
+          <h2 className="text-2xl font-extrabold">{t('home.sheetTitle')}</h2>
           <Input
             ref={nickRef}
             label={t('home.nickname')}
@@ -123,7 +127,7 @@ export default function Home() {
             onSelect={(avatarId) => update({ avatarId })}
           />
 
-          <div className="space-y-3 border-t border-border pt-5">
+          <div className="space-y-3 border-t-2 border-dashed border-border pt-5">
             <Button
               size="lg"
               className="w-full"
@@ -171,7 +175,7 @@ export default function Home() {
 
         <section aria-labelledby="rooms-title" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="rooms-title" className="text-lg font-semibold">
+            <h2 id="rooms-title" className="text-2xl font-extrabold">
               {t('home.publicRooms')}
             </h2>
             <div className="relative w-full sm:w-56">
@@ -185,31 +189,37 @@ export default function Home() {
                 data-testid="rooms-filter"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="h-10 w-full rounded-2xl border border-border bg-surface pl-9 pr-3 text-base sm:text-sm"
+                className="h-10 w-full rounded-[10px] border-2 border-text/60 bg-surface pl-9 pr-3 text-base font-semibold focus:border-accent sm:text-sm"
               />
             </div>
           </div>
 
-          <div data-testid="rooms-list" className="space-y-2">
+          <div
+            data-testid="rooms-list"
+            className="card sheet-lined divide-y-2 divide-dashed divide-border overflow-hidden"
+          >
             {rooms === null ? (
               <>
-                <Skeleton className="h-16" />
-                <Skeleton className="h-16" />
-                <Skeleton className="h-16" />
+                <Skeleton className="m-3 h-12" />
+                <Skeleton className="m-3 h-12" />
+                <Skeleton className="m-3 h-12" />
               </>
             ) : visible.length === 0 ? (
-              <Card className="py-10 text-center text-sm text-muted" data-testid="rooms-empty">
-                {roomsError ? t('home.roomsError') : t('home.noRooms')}
-              </Card>
+              <div className="px-6 py-12 text-center" data-testid="rooms-empty">
+                <p className="hand text-3xl leading-tight text-text">
+                  {roomsError ? t('home.roomsError') : t('home.noRooms')}
+                </p>
+                <p className="mt-2 text-sm text-muted">{t('home.noRoomsHint')}</p>
+              </div>
             ) : (
               visible.map((r) => (
-                <Card
+                <div
                   key={r.code}
-                  className="flex items-center gap-3 p-4"
+                  className="flex items-center gap-3 bg-surface/70 px-4 py-3"
                   data-testid={`room-row-${r.code}`}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 truncate font-semibold">
+                    <p className="flex items-center gap-1.5 truncate font-display text-lg font-extrabold">
                       {r.hasPassword && (
                         <Lock className="h-3.5 w-3.5 text-muted" aria-label={t('home.locked')} />
                       )}
@@ -220,17 +230,21 @@ export default function Home() {
                         <Users className="h-3.5 w-3.5" aria-hidden />
                         {r.players}/{r.maxPlayers}
                       </span>
-                      <span className={r.phase === 'LOBBY' ? 'text-success' : 'text-warning'}>
+                      <span
+                        className={
+                          r.phase === 'LOBBY' ? 'font-bold text-success' : 'font-bold text-warning'
+                        }
+                      >
                         {r.phase === 'LOBBY' ? t('home.waiting') : t('home.playing')}
                       </span>
                       <span>{t('home.categoriesCount', { n: r.categories })}</span>
-                      <span className="font-mono">{r.code}</span>
+                      <span className="font-mono font-bold tracking-wider text-text">{r.code}</span>
                     </p>
                   </div>
                   <Button size="sm" data-testid={`room-join-${r.code}`} onClick={() => openRoom(r)}>
                     {t('home.join')}
                   </Button>
-                </Card>
+                </div>
               ))
             )}
           </div>

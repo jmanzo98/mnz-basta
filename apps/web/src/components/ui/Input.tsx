@@ -18,7 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const describedBy = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={inputId} className={cn('text-sm font-medium', hideLabel && 'sr-only')}>
+      <label htmlFor={inputId} className={cn('label-caps', hideLabel && 'sr-only')}>
         {label}
       </label>
       <div className="relative">
@@ -28,8 +28,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-11 w-full rounded-2xl border bg-surface px-3.5 text-base placeholder:text-muted/70 sm:text-sm',
-            error ? 'border-danger' : 'border-border',
+            'h-11 w-full rounded-[10px] border-2 bg-surface px-3.5 text-base font-semibold transition-colors duration-micro placeholder:font-normal placeholder:text-muted/80 focus:border-accent sm:text-sm',
+            error ? 'border-danger' : 'border-text/60',
             !!trailing && 'pr-11',
           )}
           {...rest}
@@ -37,7 +37,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         {trailing && <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>}
       </div>
       {error ? (
-        <p id={`${inputId}-err`} className="text-xs text-danger">
+        <p id={`${inputId}-err`} className="text-xs font-semibold text-danger">
           {error}
         </p>
       ) : hint ? (

@@ -112,7 +112,7 @@ export default function Room() {
         <Card>
           <form onSubmit={submit} className="space-y-5">
             <div>
-              <h1 className="text-lg font-bold">{t('invite.title')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('invite.title')}</h1>
               <p className="mt-1 text-sm text-muted">{t('invite.hint', { code })}</p>
             </div>
             <Input
@@ -158,7 +158,7 @@ export default function Room() {
       <main className="mx-auto max-w-sm px-4 pt-10">
         <Card>
           <form onSubmit={submit} className="space-y-4">
-            <h1 className="text-lg font-bold">{t('room.passwordTitle')}</h1>
+            <h1 className="text-2xl font-extrabold">{t('room.passwordTitle')}</h1>
             <p className="text-sm text-muted">{t('room.passwordHint', { code })}</p>
             <Input
               label={t('settings.password')}

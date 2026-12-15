@@ -22,7 +22,7 @@ export function Toaster() {
           <div
             key={it.id}
             data-testid={`toast-${it.kind}`}
-            className="card pointer-events-auto flex w-full max-w-sm items-start gap-3 p-3 text-sm"
+            className="card pointer-events-auto flex w-full max-w-sm items-start gap-3 p-3 text-sm font-semibold shadow-sheet"
           >
             <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', tone[it.kind])} aria-hidden />
             <p className="flex-1">{it.text}</p>

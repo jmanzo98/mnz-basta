@@ -14,16 +14,47 @@ export default {
         text: token('text'),
         muted: token('muted'),
         accent: token('accent'),
+        brand: token('brand'),
+        pencil: token('pencil'),
         success: token('success'),
         danger: token('danger'),
         warning: token('warning'),
+        rule: token('rule'),
+        margin: token('margin'),
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        logo: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Manrope Variable"', 'system-ui', 'sans-serif'],
+        display: [
+          '"Bricolage Grotesque Variable"',
+          '"Manrope Variable"',
+          'system-ui',
+          'sans-serif',
+        ],
+        logo: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+        hand: ['Caveat', '"Comic Sans MS"', 'cursive'],
       },
-      boxShadow: { soft: '0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.05)' },
+      fontSize: {
+        // Escala tipográfica (1.25) + tamaños de exhibición para la letra sorteada.
+        letter: ['clamp(6rem, 22vw, 10rem)', { lineHeight: '0.85' }],
+        hero: ['clamp(3rem, 9vw, 5.5rem)', { lineHeight: '0.95' }],
+      },
+      boxShadow: {
+        // Sombras "duras" de objeto físico, nada de difuminados.
+        press: '0 4px 0 rgb(var(--text))',
+        'press-sm': '0 3px 0 rgb(var(--text))',
+        sheet: '3px 3px 0 rgb(var(--text) / 0.85)',
+      },
+      borderRadius: {
+        sheet: '12px',
+      },
+      transitionTimingFunction: {
+        ink: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+      transitionDuration: {
+        micro: '150ms',
+        move: '260ms',
+        moment: '700ms',
+      },
     },
   },
   plugins: [],

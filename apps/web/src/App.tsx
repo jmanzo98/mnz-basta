@@ -10,6 +10,7 @@ import Home from './pages/Home';
 import Room from './pages/Room';
 
 const Create = lazy(() => import('./pages/Create'));
+const DesignSystem = lazy(() => import('./pages/DesignSystem'));
 
 export default function App() {
   const t = useT();
@@ -32,6 +33,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/create" element={<Create />} />
+            <Route path="/design-system" element={<DesignSystem />} />
             <Route path="/room/:code" element={<Room />} />
             <Route path="*" element={<Home />} />
           </Routes>

@@ -53,15 +53,17 @@ export function ServerWake() {
       role="status"
       aria-live="polite"
       data-testid="server-wake"
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-bg/90 px-6 backdrop-blur-sm"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-bg px-6"
     >
-      <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-6 text-center shadow-2xl">
-        <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-accent/25 border-t-accent" />
-        <h2 className="text-lg font-bold">{t('wake.title')}</h2>
+      <div className="w-full max-w-sm rounded-sheet border-2 border-text/80 bg-surface p-6 text-center shadow-sheet">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[10px] border-[3px] border-text font-display text-2xl font-extrabold text-brand">
+          B!
+        </div>
+        <h2 className="text-2xl font-extrabold">{t('wake.title')}</h2>
         <p className="mt-1 text-sm text-muted">{t('wake.hint')}</p>
-        <div className="mt-5 h-2 overflow-hidden rounded-full bg-border">
+        <div className="mt-5 h-3 overflow-hidden rounded-full border-2 border-text bg-surface">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-500"
+            className="h-full bg-pencil transition-[width] duration-500 ease-ink"
             style={{ width: `${pct}%` }}
           />
         </div>
