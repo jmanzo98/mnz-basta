@@ -23,6 +23,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   CATEGORY_GROUP_LABELS,
+  CATEGORY_PACKS,
   CATEGORY_GROUPS,
   LIMITS,
   PREDEFINED_CATEGORIES,
@@ -227,6 +228,35 @@ export function CategoriesSection({ value, onChange }: Props) {
 
   return (
     <div className="space-y-6">
+      <div className="space-y-2">
+        <h4 className="text-sm font-semibold">{t('cats.packs')}</h4>
+        <ul className="flex flex-wrap gap-2" data-testid="cat-packs">
+          {CATEGORY_PACKS.map((p) => {
+            const active =
+              value.length === p.categories.length &&
+              p.categories.every((id) => selectedIds.has(id));
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  data-testid={`pack-${p.id}`}
+                  aria-pressed={active}
+                  onClick={() => onChange(p.categories.map(toCategory))}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-[10px] border-2 px-3 py-1.5 text-sm font-semibold hover:bg-border/40',
+                    active ? 'border-text bg-pencil text-[#2A2722]' : 'border-text/40',
+                  )}
+                >
+                  <span aria-hidden>{p.emoji}</span>
+                  {p[lang]}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted">{t('cats.packsHint')}</p>
+      </div>
+
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <h4 className="text-sm font-semibold" data-testid="cat-count">

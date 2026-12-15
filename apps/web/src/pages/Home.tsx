@@ -3,6 +3,7 @@ import { Lock, LogIn, Plus, Search, Users, Zap } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AvatarPicker } from '../components/AvatarPicker';
+import { HowToPlay } from '../components/HowToPlay';
 import { Logo } from '../components/Logo';
 import { InstallPrompt } from '../components/InstallPrompt';
 import { Button } from '../components/ui/Button';
@@ -99,9 +100,12 @@ export default function Home() {
     <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6">
       <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <Logo className="text-hero" />
-        <p className="max-w-xs text-base font-semibold text-muted sm:text-right">
-          {t('home.tagline')}
-        </p>
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <p className="max-w-xs text-base font-semibold text-muted sm:text-right">
+            {t('home.tagline')}
+          </p>
+          <HowToPlay />
+        </div>
       </div>
       <InstallPrompt />
 

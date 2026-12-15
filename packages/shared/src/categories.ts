@@ -141,3 +141,133 @@ export const DEFAULT_CATEGORY_IDS = [
   'thing',
   'profession',
 ] as const;
+
+export interface CategoryPack {
+  id: string;
+  emoji: string;
+  es: string;
+  en: string;
+  /** Categorías (ids de `PREDEFINED_CATEGORIES`) en el orden en que aparecen en la hoja. */
+  categories: readonly string[];
+}
+
+/** Temas listos para usar: un toque y la hoja queda armada. */
+export const CATEGORY_PACKS: readonly CategoryPack[] = [
+  {
+    id: 'classic',
+    emoji: '✏️',
+    es: 'Clásico',
+    en: 'Classic',
+    categories: DEFAULT_CATEGORY_IDS,
+  },
+  {
+    id: 'party',
+    emoji: '🎉',
+    es: 'Fiesta',
+    en: 'Party',
+    categories: [
+      'elegant-insult',
+      'late-excuse',
+      'superpower',
+      'song',
+      'drink',
+      'slang',
+      'cartoon',
+    ],
+  },
+  {
+    id: 'popculture',
+    emoji: '🎬',
+    es: 'Cultura pop',
+    en: 'Pop culture',
+    categories: ['movie', 'series', 'singer', 'actor', 'cartoon', 'videogame', 'song'],
+  },
+  {
+    id: 'foodie',
+    emoji: '🍕',
+    es: 'Cocina',
+    en: 'Foodie',
+    categories: ['typical-food', 'drink', 'dessert', 'spice', 'fast-food', 'candy', 'fruit-veg'],
+  },
+  {
+    id: 'world',
+    emoji: '🌍',
+    es: 'Mundo',
+    en: 'World',
+    categories: ['country', 'capital', 'city', 'river', 'mountain', 'island', 'sea-lake'],
+  },
+  {
+    id: 'nature',
+    emoji: '🌿',
+    es: 'Naturaleza',
+    en: 'Nature',
+    categories: ['animal', 'bird', 'insect', 'sea-animal', 'plant', 'mineral', 'planet-star'],
+  },
+  {
+    id: 'sports',
+    emoji: '⚽',
+    es: 'Deportes',
+    en: 'Sports',
+    categories: [
+      'sport',
+      'athlete',
+      'football-team',
+      'sport-equipment',
+      'country',
+      'name',
+      'brand',
+    ],
+  },
+  {
+    id: 'latam',
+    emoji: '🌎',
+    es: 'Guatemala y Latam',
+    en: 'Guatemala & Latam',
+    categories: [
+      'gt-department',
+      'latam-country',
+      'latam-food',
+      'slang',
+      'latam-singer',
+      'typical-craft',
+      'latam-leader',
+    ],
+  },
+  {
+    id: 'tech',
+    emoji: '💻',
+    es: 'Tecnología',
+    en: 'Tech',
+    categories: [
+      'prog-language',
+      'tech-company',
+      'app',
+      'gadget',
+      'website',
+      'software',
+      'videogame',
+    ],
+  },
+  {
+    id: 'kids',
+    emoji: '🧸',
+    es: 'Infantil',
+    en: 'Kids',
+    categories: ['toy', 'fairy-tale', 'school-item', 'pet', 'kid-game', 'animal', 'color'],
+  },
+  {
+    id: 'bible',
+    emoji: '📖',
+    es: 'Biblia',
+    en: 'Bible',
+    categories: [
+      'bible-character',
+      'bible-book',
+      'bible-place',
+      'bible-animal',
+      'name',
+      'city',
+      'animal',
+    ],
+  },
+];

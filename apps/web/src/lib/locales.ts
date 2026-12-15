@@ -120,6 +120,20 @@ export const es = {
   'cats.customLabel': 'Nueva categoría (máx. 30)',
   'cats.add': 'Añadir',
   'cats.duplicate': 'Esa categoría ya está en la lista.',
+  'howto.button': 'Cómo se juega',
+  'howto.title': 'Cómo se juega',
+  'howto.close': 'Entendido',
+  'howto.s1': 'Sale una letra al azar y aparece una hoja con categorías (animal, país, color…).',
+  'howto.s2':
+    'Escribe en cada categoría una palabra que empiece con esa letra, lo más rápido que puedas.',
+  'howto.s3':
+    'Cuando llenes todas, toca BASTA: los lápices bajan para todos (hay un instante de gracia para terminar la palabra).',
+  'howto.s4':
+    'Se revisan las respuestas: las que no empiezan con la letra no valen, y entre todos votan las dudosas.',
+  'howto.s5':
+    'Respuesta única: {unique} pts. Repetida: {dup}. Si solo tú acertaste una categoría: {solo}. Quien dijo BASTA suma +{stop}. ¡Gana quien más puntos junte!',
+  'cats.packs': 'Temas listos',
+  'cats.packsHint': 'Un toque y la hoja queda armada; después puedes ajustarla.',
   'cats.sets': 'Sets guardados',
   'cats.setName': 'Nombre del set',
   'cats.save': 'Guardar set',
@@ -443,6 +457,19 @@ export const en: Record<Key, string> = {
   'cats.customLabel': 'New category (max 30)',
   'cats.add': 'Add',
   'cats.duplicate': 'That category is already in the list.',
+  'howto.button': 'How to play',
+  'howto.title': 'How to play',
+  'howto.close': 'Got it',
+  'howto.s1': 'A random letter comes up with a sheet of categories (animal, country, color…).',
+  'howto.s2': 'Write a word for each category that starts with that letter, as fast as you can.',
+  'howto.s3':
+    'When you fill them all, hit STOP: pencils go down for everyone (there is a brief grace moment to finish your word).',
+  'howto.s4':
+    'Answers are checked: words that do not start with the letter do not count, and everyone votes on doubtful ones.',
+  'howto.s5':
+    'Unique answer: {unique} pts. Repeated: {dup}. If you are the only one who got a category: {solo}. Whoever said STOP gets +{stop}. Most points wins!',
+  'cats.packs': 'Ready-made themes',
+  'cats.packsHint': 'One tap builds the sheet; you can tweak it afterwards.',
   'cats.sets': 'Saved sets',
   'cats.setName': 'Set name',
   'cats.save': 'Save set',

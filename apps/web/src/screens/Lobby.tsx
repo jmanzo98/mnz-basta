@@ -14,6 +14,7 @@ import {
 import { useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chat } from '../components/Chat';
+import { HowToPlay } from '../components/HowToPlay';
 import { ShareModal } from '../components/ShareModal';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
@@ -144,6 +145,7 @@ export default function Lobby() {
               <QrCode className="h-4 w-4" aria-hidden />
               {t('share.button')}
             </Button>
+            <HowToPlay className="inline-flex h-11 items-center gap-1.5 rounded-[10px] px-3 text-sm font-bold text-muted hover:bg-border/40 hover:text-text" />
             {isHost && (
               <Button
                 variant="secondary"
