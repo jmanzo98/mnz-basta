@@ -9,17 +9,27 @@ export function BangButton({ className = '' }: { className?: string }) {
       focusable="false"
     >
       {/* barra cónica */}
-      <path d="M6 4a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4l-4.4 50a4 4 0 0 1-4 3.6H14.4a4 4 0 0 1-4-3.6z" />
-      {/* botón: base + dos cuerpos apilados */}
-      <ellipse cx="20" cy="90" rx="20" ry="9.5" />
+      <path d="M6 4a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4l-4.6 44a4 4 0 0 1-4 3.6h-10.8a4 4 0 0 1-4-3.6z" />
+      {/* botón de tres niveles: base, aro y tapa */}
+      <ellipse cx="20" cy="93" rx="20" ry="6.5" />
       <rect
-        x="8"
-        y="66"
-        width="24"
-        height="17"
-        rx="8.5"
+        x="6"
+        y="79"
+        width="28"
+        height="12"
+        rx="3.5"
         stroke="rgb(var(--bg))"
-        strokeWidth="3.5"
+        strokeWidth="3"
+        paintOrder="stroke"
+      />
+      <rect
+        x="10"
+        y="66"
+        width="20"
+        height="12"
+        rx="4"
+        stroke="rgb(var(--bg))"
+        strokeWidth="3"
         paintOrder="stroke"
       />
     </svg>
