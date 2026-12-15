@@ -10,6 +10,7 @@ import type {
 } from './types';
 import type {
   ChatSendPayload,
+  GameEndPayload,
   GameStartPayload,
   HostKickPayload,
   HostTransferPayload,
@@ -59,6 +60,8 @@ export interface ClientToServerEvents {
   'room:updateSettings': Handler<z.input<typeof RoomUpdateSettingsPayload>>;
   'player:ready': Handler<z.input<typeof PlayerReadyPayload>>;
   'game:start': Handler<z.input<typeof GameStartPayload>>;
+  /** Solo anfitrión: termina la partida en curso (podio si ya hubo rondas, si no vuelve al lobby). */
+  'game:end': Handler<z.input<typeof GameEndPayload>>;
   'round:updateAnswers': Handler<z.input<typeof RoundUpdateAnswersPayload>>;
   'round:stop': Handler<z.input<typeof RoundStopPayload>>;
   'vote:cast': Handler<z.input<typeof VoteCastPayload>>;

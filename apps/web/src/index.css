@@ -216,3 +216,25 @@ body::before {
     stroke-dashoffset: 0;
   }
 }
+
+/* Podio: rayos de feria que giran detrás del ganador. */
+.winner-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(var(--pencil) / 0.55) 0deg 9deg,
+    transparent 9deg 22.5deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 0 30%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 0 30%, transparent 70%);
+  animation: rays-spin 14s linear infinite;
+}
+@keyframes rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Haz del reflector: trapecio de luz que cae sobre el 1.er lugar. */
+.spotlight-beam {
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, rgb(var(--pencil) / 0.05), rgb(var(--pencil) / 0.42));
+}

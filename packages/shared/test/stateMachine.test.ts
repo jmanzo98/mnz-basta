@@ -49,6 +49,12 @@ describe('máquina de estados', () => {
     }
     expect(transition('PLAYING', 'ABORT')).toBe('LOBBY');
   });
+  it('END_EARLY lleva al podio solo desde fases de juego', () => {
+    for (const p of ROOM_PHASES) {
+      expect(canTransition(p, 'END_EARLY')).toBe(p !== 'LOBBY' && p !== 'GAME_OVER');
+    }
+    expect(transition('PLAYING', 'END_EARLY')).toBe('GAME_OVER');
+  });
   it('rechaza transiciones inválidas', () => {
     expect(canTransition('LOBBY', 'STOP_PRESSED')).toBe(false);
     expect(() => transition('LOBBY', 'STOP_PRESSED')).toThrow(InvalidTransitionError);

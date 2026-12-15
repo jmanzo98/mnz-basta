@@ -3,6 +3,7 @@ import { Server, type Socket } from 'socket.io';
 import type { z } from 'zod';
 import {
   ChatSendPayload,
+  GameEndPayload,
   GameStartPayload,
   GuestIdSchema,
   HostKickPayload,
@@ -164,6 +165,7 @@ export function createSocketLayer(
     );
     on('player:ready', PlayerReadyPayload, (p, m) => m.setReady(guestId, p.ready));
     on('game:start', GameStartPayload, (_p, m) => m.startGame(guestId));
+    on('game:end', GameEndPayload, (_p, m) => m.endGame(guestId));
     on('round:updateAnswers', RoundUpdateAnswersPayload, (p, m) =>
       m.updateAnswers(guestId, p.round, p.answers),
     );

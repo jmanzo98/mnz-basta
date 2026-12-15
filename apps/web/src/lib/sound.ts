@@ -60,6 +60,16 @@ export const sfx = {
     tone(1047, 0.5, 0.5, 'triangle', 0.08);
     tone(1319, 0.6, 0.55, 'sine', 0.05);
   },
+  /** Podio: un lugar sube al cajón (3.º más grave, 2.º más agudo). */
+  reveal: (place: number) => {
+    const base = place >= 3 ? 392 : 494;
+    tone(base, 0.12, 0, 'triangle', 0.08);
+    tone(base * 1.5, 0.2, 0.1, 'triangle', 0.07);
+  },
+  /** Redoble corto antes de alumbrar al ganador (golpes que se aceleran). */
+  drum: () => {
+    for (let i = 0; i < 12; i++) tone(120 + i * 5, 0.05, i * 0.08 - i * i * 0.0022, 'square', 0.03);
+  },
   /** Cuenta final: el tono sube en los últimos 3 segundos. */
   urgent: (n: number) => tone(n <= 3 ? 1175 : 988, n <= 3 ? 0.14 : 0.08, 0, 'square', 0.05),
 };

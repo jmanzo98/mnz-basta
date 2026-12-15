@@ -62,6 +62,16 @@ export default function Game() {
     return () => clearTimeout(id);
   }, [stoppedBy]);
 
+  // Al decir BASTA la hoja se congela al instante: nadie escribe ni una letra más.
+  // Se envía lo último escrito; la gracia del servidor solo cubre la latencia de red.
+  const locked = grace || !!stoppedBy;
+  useEffect(() => {
+    if (!locked) return;
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement && el.form) el.blur();
+    void flush();
+  }, [locked, flush]);
+
   useEffect(() => {
     if (stoppedBy && snapshot) {
       const who = snapshot.players.find((p) => p.id === stoppedBy.by)?.nickname ?? '';
@@ -138,7 +148,7 @@ export default function Game() {
         </div>
         <Timer
           seconds={unlimited ? null : seconds}
-          total={grace ? 3 : roundSeconds}
+          total={grace ? 2 : roundSeconds}
           label={t('game.timeLeft')}
           testId="game-timer"
         />
@@ -151,7 +161,7 @@ export default function Game() {
           className="mb-4 flex items-center gap-2 rounded-[10px] border-2 border-brand bg-brand/10 px-4 py-3 text-sm font-bold text-brand"
         >
           <Hand className="h-4 w-4" aria-hidden />
-          {t('game.stoppedBy', { name: stopperName })} · {t('game.graceLeft', { n: seconds ?? 0 })}
+          {t('game.stoppedBy', { name: stopperName })} · {t('game.collecting')}
         </div>
       )}
 
@@ -194,15 +204,19 @@ export default function Game() {
                     value={value}
                     maxLength={LIMITS.answerMax}
                     disabled={!isPlayer}
+                    readOnly={locked}
+                    aria-readonly={locked || undefined}
                     autoComplete="off"
                     autoCapitalize="words"
                     enterKeyHint={idx === categories.length - 1 ? 'done' : 'next'}
                     placeholder={`${letter}…`}
                     aria-describedby={`${inputId}-status`}
-                    onChange={(e) => setAnswer(c.id, e.target.value)}
+                    onChange={(e) => {
+                      if (!locked) setAnswer(c.id, e.target.value);
+                    }}
                     onBlur={() => void flush()}
                     onKeyDown={(e) => onKeyDown(e, idx)}
-                    className="hand h-12 w-full border-0 border-b-2 border-rule bg-transparent px-1 text-[1.9rem] leading-none text-text transition-colors duration-micro placeholder:text-muted/50 focus:border-accent focus:outline-none focus-visible:ring-0 disabled:opacity-60"
+                    className="hand h-12 w-full border-0 border-b-2 border-rule bg-transparent px-1 text-[1.9rem] leading-none text-text transition-colors duration-micro placeholder:text-muted/50 focus:border-accent focus:outline-none focus-visible:ring-0 disabled:opacity-60 read-only:text-muted"
                   />
                 </div>
                 <span

@@ -1,6 +1,7 @@
 import { Languages, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useT } from '../lib/i18n';
+import { EndGameButton } from './EndGameButton';
 import { Logo } from './Logo';
 import { useUi } from '../store/ui';
 
@@ -21,6 +22,7 @@ export function Header() {
         </Link>
       )}
       <div className="flex items-center gap-1">
+        <EndGameButton />
         <button
           type="button"
           className={`${iconBtn} gap-1 px-2 text-xs font-semibold`}

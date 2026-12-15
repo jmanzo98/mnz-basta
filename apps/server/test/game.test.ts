@@ -211,3 +211,45 @@ describe('partida completa', () => {
     expect(self.ok).toBe(false);
   });
 });
+
+describe('terminar partida (anfitrión)', () => {
+  it('sin rondas cerradas vuelve al lobby y el espectador entra como jugador', async () => {
+    const host = await srv.client('Ana');
+    const code = await host.create(three());
+    const b = await srv.client('Beto');
+    await b.join(code);
+    await b.emit('player:ready', { ready: true });
+    const c = await srv.client('Carla');
+    await c.join(code); // no marcó "listo": queda de espectador
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const s = await host.waitPhase('PLAYING', 1);
+    expect(s.players.find((p) => p.id === c.id)?.role).toBe('spectator');
+
+    expect(await b.emit('game:end')).toMatchObject({ ok: false, code: 'NOT_HOST' });
+    host.log.splice(0); // solo interesa el estado posterior al corte
+    expect((await host.emit('game:end')).ok).toBe(true);
+    const back = await host.waitPhase('LOBBY');
+    expect(back.players.find((p) => p.id === c.id)?.role).toBe('player');
+    expect(await host.emit('game:end')).toMatchObject({ ok: false, code: 'INVALID_PHASE' });
+  });
+
+  it('con rondas cerradas salta al podio con esos puntajes', async () => {
+    const { host, all } = await lobby();
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const st = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    await Promise.all(all.map((x, i) => fill(x, i, st[i] as RoomSnapshot)));
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    const vs = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 1)),
+    );
+    await Promise.all(all.map((x, i) => voteAllUp(x, vs[i] as VoteState)));
+    const r1 = await host.waitFor<RoundResults>('round:results', (r) => r.round === 1);
+
+    await host.waitPhase('PLAYING', 2);
+    expect((await host.emit('game:end')).ok).toBe(true);
+    const over = await host.waitFor<GameOver>('game:over');
+    expect(over.ranking).toHaveLength(3);
+    for (const r of over.ranking) expect(r.score).toBe(r1.totals[r.playerId]);
+    await host.waitPhase('GAME_OVER');
+  });
+});

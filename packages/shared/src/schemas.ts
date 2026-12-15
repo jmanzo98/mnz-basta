@@ -154,6 +154,7 @@ export const RoomLeavePayload = z.object({}).strict();
 export const RoomUpdateSettingsPayload = z.object({ settings: RoomSettingsPatchSchema });
 export const PlayerReadyPayload = z.object({ ready: z.boolean() });
 export const GameStartPayload = z.object({}).strict();
+export const GameEndPayload = z.object({}).strict();
 export const RoundUpdateAnswersPayload = z.object({
   round: z.number().int().min(1).max(LIMITS.rounds.max),
   answers: z.record(CategoryIdSchema, z.string().max(LIMITS.answerMax)),

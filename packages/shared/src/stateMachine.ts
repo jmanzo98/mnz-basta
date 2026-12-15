@@ -21,22 +21,35 @@ export type RoomEvent =
   | 'NEXT_ROUND'
   | 'FINISH'
   | 'REMATCH'
-  | 'ABORT';
+  | 'ABORT'
+  /** El anfitrión termina la partida antes de tiempo: podio con las rondas ya cerradas. */
+  | 'END_EARLY';
 
 type Table = Record<RoomPhase, Partial<Record<RoomEvent, RoomPhase>>>;
 
 /**
  * LOBBY → COUNTDOWN → LETTER_DRAW → PLAYING → STOP_GRACE → VALIDATING → ROUND_RESULTS
  * → (COUNTDOWN | GAME_OVER). `ABORT` devuelve a LOBBY (p. ej. quedan <2 jugadores).
+ * `END_EARLY` salta al podio desde cualquier fase de juego (lo decide el anfitrión).
  */
 export const TRANSITIONS: Table = {
   LOBBY: { START_GAME: 'COUNTDOWN' },
-  COUNTDOWN: { COUNTDOWN_DONE: 'LETTER_DRAW', ABORT: 'LOBBY' },
-  LETTER_DRAW: { LETTER_DRAWN: 'PLAYING', ABORT: 'LOBBY' },
-  PLAYING: { STOP_PRESSED: 'STOP_GRACE', TIME_UP: 'VALIDATING', ABORT: 'LOBBY' },
-  STOP_GRACE: { GRACE_DONE: 'VALIDATING', ABORT: 'LOBBY' },
-  VALIDATING: { VALIDATION_DONE: 'ROUND_RESULTS', ABORT: 'LOBBY' },
-  ROUND_RESULTS: { NEXT_ROUND: 'COUNTDOWN', FINISH: 'GAME_OVER', ABORT: 'LOBBY' },
+  COUNTDOWN: { COUNTDOWN_DONE: 'LETTER_DRAW', ABORT: 'LOBBY', END_EARLY: 'GAME_OVER' },
+  LETTER_DRAW: { LETTER_DRAWN: 'PLAYING', ABORT: 'LOBBY', END_EARLY: 'GAME_OVER' },
+  PLAYING: {
+    STOP_PRESSED: 'STOP_GRACE',
+    TIME_UP: 'VALIDATING',
+    ABORT: 'LOBBY',
+    END_EARLY: 'GAME_OVER',
+  },
+  STOP_GRACE: { GRACE_DONE: 'VALIDATING', ABORT: 'LOBBY', END_EARLY: 'GAME_OVER' },
+  VALIDATING: { VALIDATION_DONE: 'ROUND_RESULTS', ABORT: 'LOBBY', END_EARLY: 'GAME_OVER' },
+  ROUND_RESULTS: {
+    NEXT_ROUND: 'COUNTDOWN',
+    FINISH: 'GAME_OVER',
+    ABORT: 'LOBBY',
+    END_EARLY: 'GAME_OVER',
+  },
   GAME_OVER: { REMATCH: 'LOBBY' },
 };
 

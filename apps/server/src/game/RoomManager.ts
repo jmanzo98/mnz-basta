@@ -426,11 +426,11 @@ export class RoomManager {
     return true;
   }
 
-  private abort(room: RoomState): void {
+  private abort(room: RoomState, reason: 'aborted' | 'endedEmpty' = 'aborted'): void {
     this.clearPhaseTimers(room.code);
     room.phase = transition(room.phase, 'ABORT');
     this.resetGame(room);
-    this.sys(room, 'aborted');
+    this.sys(room, reason);
     this.publish(room);
   }
 
@@ -518,6 +518,26 @@ export class RoomManager {
     room.history = [];
     room.round = 0;
     this.beginCountdown(room, 'START_GAME');
+  }
+
+  /**
+   * El anfitrión corta la partida (p. ej. alguien quedó de espectador y quieren
+   * rearmar la mesa). La ronda en curso se descarta: el podio usa solo las rondas
+   * ya cerradas. Sin ninguna ronda cerrada no hay podio que mostrar: vuelve al lobby.
+   */
+  async endGame(playerId: string): Promise<void> {
+    await this.asPlayer(playerId, (room, p) => {
+      this.requireHost(room, p);
+      if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER') {
+        throw new GameError('INVALID_PHASE', 'No hay partida en curso');
+      }
+      if (room.history.length === 0) {
+        this.abort(room, 'endedEmpty');
+        return;
+      }
+      this.sys(room, 'ended', p.nickname);
+      this.finishGame(room, 'END_EARLY');
+    });
   }
 
   private rematch(room: RoomState): void {
@@ -846,9 +866,9 @@ export class RoomManager {
     else this.finishGame(room);
   }
 
-  private finishGame(room: RoomState): void {
+  private finishGame(room: RoomState, event: 'FINISH' | 'END_EARLY' = 'FINISH'): void {
     this.clearPhaseTimers(room.code);
-    room.phase = this.step(room, 'FINISH');
+    room.phase = this.step(room, event);
     room.phaseEndsAt = null;
     room.phaseStartedAt = this.now();
     const ranking = rankPlayers(room.totals);

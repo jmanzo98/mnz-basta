@@ -31,7 +31,8 @@ export interface Timing {
 export const defaultTiming = (): Timing => ({
   countdownMs: 3000,
   letterDrawMs: 2200,
-  stopGraceMs: 3000,
+  // Solo cubre la latencia: el cliente congela la hoja al instante del BASTA.
+  stopGraceMs: 1500,
   answerToleranceMs: 500,
   reconnectWindowMs: 60_000,
   resultsMs: 20_000,

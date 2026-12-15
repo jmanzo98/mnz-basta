@@ -1,5 +1,5 @@
-import type { AnswerOutcome } from '@basta/shared';
-import { Hand, SkipForward } from 'lucide-react';
+import { availableLetters, nextAfterResults, type AnswerOutcome } from '@basta/shared';
+import { Hand, SkipForward, Trophy } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { errorMessage } from '../lib/connection';
 import { emitAck } from '../lib/socket';
@@ -42,6 +42,14 @@ export default function Results() {
   }
 
   const categories = snapshot.settings.categories;
+  // Misma regla que el servidor: si tras esta ronda la partida termina, el botón lleva al podio.
+  const isFinal =
+    nextAfterResults(
+      snapshot.settings.end,
+      results.round,
+      results.totals,
+      availableLetters(snapshot.settings.letters, snapshot.usedLetters).length,
+    ) === 'FINISH';
   const rows = [...results.scores]
     .map((s) => ({ s, total: results.totals[s.playerId] ?? 0 }))
     .sort((a, b) => b.total - a.total);
@@ -53,7 +61,10 @@ export default function Results() {
     <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-2">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="label-caps">{t('game.round', { n: results.round })}</p>
+          <p className="label-caps" data-testid="results-round" data-final={isFinal || undefined}>
+            {t('game.round', { n: results.round })}
+            {isFinal && <> · {t('results.lastRound')}</>}
+          </p>
           <h1 className="text-3xl font-extrabold">
             {t('results.title')} · <span className="font-display text-brand">{results.letter}</span>
           </h1>
@@ -67,7 +78,7 @@ export default function Results() {
         <div className="flex items-center gap-3">
           {seconds !== null && (
             <p className="text-sm text-muted" aria-live="polite" data-testid="results-countdown">
-              {t('results.next', { n: seconds })}
+              {isFinal ? t('results.podiumIn', { n: seconds }) : t('results.next', { n: seconds })}
             </p>
           )}
           {snapshot.hostId === snapshot.selfId && (
@@ -80,8 +91,12 @@ export default function Results() {
                 })
               }
             >
-              <SkipForward className="h-4 w-4" aria-hidden />
-              {t('results.skip')}
+              {isFinal ? (
+                <Trophy className="h-4 w-4" aria-hidden />
+              ) : (
+                <SkipForward className="h-4 w-4" aria-hidden />
+              )}
+              {isFinal ? t('results.toPodium') : t('results.skip')}
             </Button>
           )}
         </div>
