@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { useT } from '../../lib/i18n';
 
 interface NumberFieldProps {
   label: string;
@@ -12,6 +13,12 @@ interface NumberFieldProps {
   onChange: (n: number) => void;
 }
 
+/**
+ * Campo numérico con límites reales: un `<input type="number">` deja escribir cualquier valor
+ * aunque tenga `max`, así que aquí el tope se aplica al escribir y el mínimo al salir del
+ * campo (para poder borrar y reescribir sin que salte). Mientras está por debajo del mínimo
+ * avisa con el rango permitido.
+ */
 export function NumberField({
   label,
   value,
@@ -22,7 +29,10 @@ export function NumberField({
   disabled,
   onChange,
 }: NumberFieldProps) {
+  const t = useT();
   const id = useId();
+  const hintId = useId();
+  const invalid = !Number.isFinite(value) || value < min;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
@@ -38,9 +48,26 @@ export function NumberField({
         step={step}
         value={Number.isFinite(value) ? value : ''}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
-        className="h-11 w-full rounded-[10px] border-2 border-text/40 bg-surface px-3.5 text-base disabled:opacity-50 sm:text-sm"
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? hintId : undefined}
+        onChange={(e) => {
+          if (e.target.value === '') return onChange(NaN);
+          onChange(Math.min(max, Number(e.target.value)));
+        }}
+        onBlur={() => {
+          if (!Number.isFinite(value)) onChange(min);
+          else if (value < min) onChange(min);
+        }}
+        className={cn(
+          'h-11 w-full rounded-[10px] border-2 bg-surface px-3.5 text-base disabled:opacity-50 sm:text-sm',
+          invalid ? 'border-danger' : 'border-text/40',
+        )}
       />
+      {invalid && (
+        <p id={hintId} className="text-xs text-danger">
+          {t('settings.range', { min, max })}
+        </p>
+      )}
     </div>
   );
 }

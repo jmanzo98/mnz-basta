@@ -23,6 +23,12 @@ test.describe('temas y guía de juego', () => {
 
     await a.tid('create-room').click();
     await a.page.waitForURL('**/create');
+    // Los campos numéricos respetan su tope: 15 jugadores se convierte en 12 (el máximo).
+    await a.tid('settings-max-players').fill('15');
+    await expect(a.tid('settings-max-players')).toHaveValue('12');
+    await a.tid('settings-max-players').fill('');
+    await a.tid('settings-max-players').blur();
+    await expect(a.tid('settings-max-players')).toHaveValue('2'); // vacío vuelve al mínimo
     await a.tid('section-categories-toggle').click();
     await a.tid('pack-party').click();
     await expect(a.tid('pack-party')).toHaveAttribute('aria-pressed', 'true');
