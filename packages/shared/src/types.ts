@@ -19,6 +19,12 @@ export interface PlayerPublic {
   /** Categorías llenadas en la ronda en curso (sin revelar contenido). */
   filledCount: number;
   joinedAt: number;
+  /** Partidas ganadas en esta sala (marcador de la mesa). */
+  wins: number;
+  /** El anfitrión lo silenció: no puede escribir en el chat ni reaccionar. */
+  muted: boolean;
+  /** Pidió revancha en la pantalla final. */
+  wantsRematch: boolean;
 }
 
 export interface RoomSnapshot {
@@ -30,6 +36,8 @@ export interface RoomSnapshot {
   /** Id del jugador que recibe el snapshot. */
   selfId: string;
   round: number;
+  /** Partidas ya terminadas en esta sala. */
+  gamesPlayed: number;
   letter: Letter | null;
   usedLetters: Letter[];
   /** Marca de tiempo (ms epoch, reloj del servidor) en que termina la fase actual, si aplica. */

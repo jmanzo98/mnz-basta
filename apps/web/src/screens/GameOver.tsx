@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Crown, LogOut, RotateCcw, Star, Hand, Medal } from 'lucide-react';
+import { Crown, DoorOpen, LogOut, RotateCcw, Star, Hand, Medal, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Confetti } from '../components/Confetti';
@@ -62,10 +62,27 @@ export default function GameOver() {
 
   const timesLabel = (n: number) => (n === 1 ? t('over.timesOne') : t('over.times', { n }));
 
+  const self = snapshot.players.find((p) => p.id === snapshot.selfId);
+  const voters = snapshot.players.filter((p) => p.role === 'player' && p.connected);
+  const wantCount = voters.filter((p) => p.wantsRematch).length;
+  const iWant = !!self?.wantsRematch;
+  const series = snapshot.players
+    .filter((p) => p.wins > 0)
+    .sort((a, b) => b.wins - a.wins || a.joinedAt - b.joinedAt);
+  const winsLabel = (n: number) => (n === 1 ? t('over.winsOne') : t('over.wins', { n }));
+
+  /** Anfitrión: arranca otra partida ya. Resto: pide (o retira) la revancha. */
   async function rematch() {
     setBusy(true);
-    const res = await emitAck('game:start', {});
+    const res = isHost
+      ? await emitAck('game:start', {})
+      : await emitAck('game:rematch', { want: !iWant });
     setBusy(false);
+    if (!res.ok) toast.error(errorMessage(res));
+  }
+
+  async function backToLobby() {
+    const res = await emitAck('game:lobby', {});
     if (!res.ok) toast.error(errorMessage(res));
   }
 
@@ -99,6 +116,33 @@ export default function GameOver() {
                   <span className="w-6 text-muted tabular-nums">{r.rank}</span>
                   <span className="flex-1 truncate">{nick(r.playerId)}</span>
                   <span className="font-semibold tabular-nums">{r.score}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+
+        {snapshot.gamesPlayed >= 2 && series.length > 0 && (
+          <Card className="mb-6" data-testid="series">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold">
+                <Trophy className="h-5 w-5 text-warning" aria-hidden />
+                {t('over.series')}
+              </h2>
+              <span className="text-xs text-muted">
+                {t('over.seriesGame', { n: snapshot.gamesPlayed })}
+              </span>
+            </div>
+            <ol className="divide-y divide-border">
+              {series.map((p) => (
+                <li
+                  key={p.id}
+                  data-testid={`series-${p.id}`}
+                  className="flex items-center gap-3 py-2 text-sm"
+                >
+                  <Avatar avatarId={p.avatarId} size={28} />
+                  <span className="flex-1 truncate">{p.nickname}</span>
+                  <span className="font-semibold tabular-nums">{winsLabel(p.wins)}</span>
                 </li>
               ))}
             </ol>
@@ -158,20 +202,43 @@ export default function GameOver() {
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button
             size="lg"
+            variant={!isHost && iWant ? 'secondary' : 'primary'}
             data-testid="gameover-rematch"
-            disabled={!isHost}
+            aria-pressed={isHost ? undefined : iWant}
             loading={busy}
+            disabled={self?.role !== 'player'}
             onClick={() => void rematch()}
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
-            {t('over.rematch')}
+            {isHost ? t('over.rematch') : iWant ? t('over.cancelRematch') : t('over.wantRematch')}
           </Button>
+          {isHost && (
+            <Button
+              size="lg"
+              variant="secondary"
+              data-testid="gameover-lobby"
+              onClick={() => void backToLobby()}
+            >
+              <DoorOpen className="h-4 w-4" aria-hidden />
+              {t('over.toLobby')}
+            </Button>
+          )}
           <Button size="lg" variant="secondary" data-testid="gameover-leave" onClick={leave}>
             <LogOut className="h-4 w-4" aria-hidden />
             {t('over.leave')}
           </Button>
         </div>
-        {!isHost && <p className="mt-3 text-center text-xs text-muted">{t('over.waitHost')}</p>}
+        <p
+          className="mt-3 text-center text-xs text-muted"
+          role="status"
+          data-testid="gameover-rematch-count"
+        >
+          {wantCount > 0
+            ? t('over.rematchCount', { n: wantCount, total: voters.length })
+            : !isHost
+              ? t('over.waitHost')
+              : ''}
+        </p>
       </motion.div>
     </main>
   );

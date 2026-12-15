@@ -52,12 +52,12 @@ test.describe('partida multijugador', () => {
     await Promise.all(all.map((p) => p.waitPhase('GAME_OVER', 45_000)));
     await expect(a.tid('podium')).toBeVisible();
     await expect(a.tid('game-stats')).toBeVisible();
-    await expect(b.tid('gameover-rematch')).toBeDisabled(); // solo el anfitrión
-
-    // Revancha en la misma sala
+    // Revancha: Beto la pide y Ana (anfitrión) arranca otra partida al instante, sin pasar por la sala.
+    await b.tid('gameover-rematch').click();
+    await expect(a.tid('gameover-rematch-count')).toContainText('1');
     await a.tid('gameover-rematch').click();
-    await Promise.all(all.map((p) => p.waitPhase('LOBBY')));
-    await expect(a.tid('room-code')).toHaveText(code);
+    await Promise.all(all.map((p) => p.waitPhase('PLAYING', 30_000)));
+    expect(await a.letter()).toMatch(/^[A-Z]$/); // otra partida: vuelve a sortearse letra
 
     for (const p of all) expect(p.consoleErrors, `${p.name}: errores de consola`).toEqual([]);
     await Promise.all(all.map((p) => p.close()));

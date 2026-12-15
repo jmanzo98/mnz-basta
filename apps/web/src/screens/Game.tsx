@@ -248,7 +248,19 @@ export default function Game() {
 
         <aside className="space-y-4">
           <div className="card p-4">
-            <h2 className="mb-3 text-lg font-extrabold">{t('game.rivals')}</h2>
+            <h2 className="text-lg font-extrabold">{t('game.rivals')}</h2>
+            {rivals.length > 0 && (
+              <p
+                className="mb-3 mt-0.5 text-xs text-muted"
+                aria-live="polite"
+                data-testid="rivals-done"
+              >
+                {t('game.doneCount', {
+                  n: rivals.filter((p) => p.filledCount >= categories.length).length,
+                  total: rivals.length,
+                })}
+              </p>
+            )}
             <ul className="space-y-3" data-testid="rival-list">
               {rivals.length === 0 && <li className="text-xs text-muted">{t('game.noRivals')}</li>}
               {rivals.map((p) => (

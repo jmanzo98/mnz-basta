@@ -44,6 +44,9 @@ export function toPublicPlayer(room: RoomState, p: PlayerState): PlayerPublic {
     score: room.totals[p.id] ?? 0,
     filledCount: ANSWER_PHASES.has(room.phase) ? filledCount(room, p.id) : 0,
     joinedAt: p.joinedAt,
+    wins: room.wins[p.id] ?? 0,
+    muted: room.muted.includes(p.id),
+    wantsRematch: room.phase === 'GAME_OVER' && room.rematchVotes.includes(p.id),
   };
 }
 
@@ -61,6 +64,7 @@ export function buildSnapshot(room: RoomState, viewerId: string, now: number): R
     hostId: room.hostId,
     selfId: viewerId,
     round: room.round,
+    gamesPlayed: room.gamesPlayed,
     letter: LETTER_PHASES.has(room.phase) ? room.letter : null,
     usedLetters: room.usedLetters,
     phaseEndsAt: room.phaseEndsAt,

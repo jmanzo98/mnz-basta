@@ -12,6 +12,9 @@ export function player(id: string, over: Partial<PlayerPublic> = {}): PlayerPubl
     score: 0,
     filledCount: 0,
     joinedAt: 1,
+    wins: 0,
+    muted: false,
+    wantsRematch: false,
     ...over,
   };
 }
@@ -25,6 +28,7 @@ export function snapshot(over: Partial<RoomSnapshot> = {}): RoomSnapshot {
     hostId: 'a',
     selfId: 'a',
     round: 0,
+    gamesPlayed: 0,
     letter: null,
     usedLetters: [],
     phaseEndsAt: null,

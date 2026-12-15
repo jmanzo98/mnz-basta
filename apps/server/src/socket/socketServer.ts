@@ -4,6 +4,9 @@ import type { z } from 'zod';
 import {
   ChatSendPayload,
   GameEndPayload,
+  GameLobbyPayload,
+  GameRematchPayload,
+  HostMutePayload,
   GameStartPayload,
   GuestIdSchema,
   HostKickPayload,
@@ -166,6 +169,8 @@ export function createSocketLayer(
     on('player:ready', PlayerReadyPayload, (p, m) => m.setReady(guestId, p.ready));
     on('game:start', GameStartPayload, (_p, m) => m.startGame(guestId));
     on('game:end', GameEndPayload, (_p, m) => m.endGame(guestId));
+    on('game:rematch', GameRematchPayload, (p, m) => m.wantRematch(guestId, p.want));
+    on('game:lobby', GameLobbyPayload, (_p, m) => m.backToLobby(guestId));
     on('round:updateAnswers', RoundUpdateAnswersPayload, (p, m) =>
       m.updateAnswers(guestId, p.round, p.answers),
     );
@@ -180,6 +185,7 @@ export function createSocketLayer(
     on('reaction:send', ReactionSendPayload, (p, m) => m.reaction(guestId, p.emoji), reactions);
     on('host:kick', HostKickPayload, (p, m) => m.kick(guestId, p.playerId));
     on('host:transfer', HostTransferPayload, (p, m) => m.transferHost(guestId, p.playerId));
+    on('host:mute', HostMutePayload, (p, m) => m.mute(guestId, p.playerId, p.muted));
 
     socket.on('disconnect', () => {
       // Si ya fue reemplazada por una conexión nueva, no se marca desconectado.

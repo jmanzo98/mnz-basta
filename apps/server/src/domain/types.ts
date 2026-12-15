@@ -43,6 +43,13 @@ export interface RoomState {
   history: RoundResults[];
   chat: ChatMessage[];
   kicked: string[];
+  /** Silenciados por el anfitrión (sin chat ni reacciones). */
+  muted: string[];
+  /** Quienes pidieron revancha en la pantalla final. */
+  rematchVotes: string[];
+  /** playerId → partidas ganadas en esta sala. */
+  wins: Record<string, number>;
+  gamesPlayed: number;
   createdAt: number;
 }
 

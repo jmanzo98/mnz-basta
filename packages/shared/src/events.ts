@@ -11,8 +11,11 @@ import type {
 import type {
   ChatSendPayload,
   GameEndPayload,
+  GameLobbyPayload,
+  GameRematchPayload,
   GameStartPayload,
   HostKickPayload,
+  HostMutePayload,
   HostTransferPayload,
   PlayerReadyPayload,
   ReactionSendPayload,
@@ -38,6 +41,7 @@ export const ERROR_CODES = [
   'NOT_ENOUGH_PLAYERS',
   'NOT_ALL_FILLED',
   'KICKED',
+  'MUTED',
   'NOT_A_PLAYER',
   'INTERNAL',
 ] as const;
@@ -62,6 +66,10 @@ export interface ClientToServerEvents {
   'game:start': Handler<z.input<typeof GameStartPayload>>;
   /** Solo anfitrión: termina la partida en curso (podio si ya hubo rondas, si no vuelve al lobby). */
   'game:end': Handler<z.input<typeof GameEndPayload>>;
+  /** Pantalla final: cualquier jugador pide revancha; si todos la piden, arranca sola. */
+  'game:rematch': Handler<z.input<typeof GameRematchPayload>>;
+  /** Pantalla final, solo anfitrión: vuelve a la sala de espera (para cambiar reglas). */
+  'game:lobby': Handler<z.input<typeof GameLobbyPayload>>;
   'round:updateAnswers': Handler<z.input<typeof RoundUpdateAnswersPayload>>;
   'round:stop': Handler<z.input<typeof RoundStopPayload>>;
   'vote:cast': Handler<z.input<typeof VoteCastPayload>>;
@@ -70,6 +78,7 @@ export interface ClientToServerEvents {
   'reaction:send': Handler<z.input<typeof ReactionSendPayload>>;
   'host:kick': Handler<z.input<typeof HostKickPayload>>;
   'host:transfer': Handler<z.input<typeof HostTransferPayload>>;
+  'host:mute': Handler<z.input<typeof HostMutePayload>>;
 }
 
 export interface ServerToClientEvents {

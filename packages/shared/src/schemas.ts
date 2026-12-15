@@ -155,6 +155,10 @@ export const RoomUpdateSettingsPayload = z.object({ settings: RoomSettingsPatchS
 export const PlayerReadyPayload = z.object({ ready: z.boolean() });
 export const GameStartPayload = z.object({}).strict();
 export const GameEndPayload = z.object({}).strict();
+/** Pide (o retira) la revancha en la pantalla final. */
+export const GameRematchPayload = z.object({ want: z.boolean() });
+/** Solo anfitrión: vuelve a la sala de espera en lugar de arrancar otra partida. */
+export const GameLobbyPayload = z.object({}).strict();
 export const RoundUpdateAnswersPayload = z.object({
   round: z.number().int().min(1).max(LIMITS.rounds.max),
   answers: z.record(CategoryIdSchema, z.string().max(LIMITS.answerMax)),
@@ -170,3 +174,4 @@ export const ChatSendPayload = z.object({ text: cleanString(1, LIMITS.chatMax) }
 export const ReactionSendPayload = z.object({ emoji: z.enum(REACTION_EMOJIS) });
 export const HostKickPayload = z.object({ playerId: PlayerIdSchema });
 export const HostTransferPayload = z.object({ playerId: PlayerIdSchema });
+export const HostMutePayload = z.object({ playerId: PlayerIdSchema, muted: z.boolean() });

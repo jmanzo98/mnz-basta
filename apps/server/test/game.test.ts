@@ -253,3 +253,98 @@ describe('terminar partida (anfitrión)', () => {
     await host.waitPhase('GAME_OVER');
   });
 });
+
+describe('revancha, marcador de la mesa y silencio', () => {
+  /** Juega una partida de 1 ronda hasta el podio. */
+  async function playOneGame(all: Client[], host: Client) {
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const st = await Promise.all(all.map((x) => x.waitPhase('PLAYING', 1)));
+    await Promise.all(all.map((x, i) => fill(x, i, st[i] as RoomSnapshot)));
+    expect((await host.emit('round:stop')).ok).toBe(true);
+    const vs = await Promise.all(
+      all.map((x) => x.waitFor<VoteState>('vote:state', (v) => v.round === 1)),
+    );
+    await Promise.all(all.map((x, i) => voteAllUp(x, vs[i] as VoteState)));
+    await Promise.all(all.map((x) => x.waitPhase('GAME_OVER')));
+  }
+  const one = (): RoomSettingsPatch => ({ ...three(), end: { mode: 'rounds', rounds: 1 } });
+
+  it('el anfitrión arranca otra partida al instante y el marcador cuenta la victoria', async () => {
+    const { host, all } = await lobby(one());
+    await playOneGame(all, host);
+    const over = await host.waitPhase('GAME_OVER');
+    expect(over.gamesPlayed).toBe(1);
+    expect(over.players.reduce((n, p) => n + p.wins, 0)).toBeGreaterThanOrEqual(1);
+
+    for (const x of all) x.log.splice(0);
+    expect((await host.emit('game:start')).ok).toBe(true);
+    const next = await host.waitPhase('COUNTDOWN');
+    expect(next.round).toBe(1);
+    expect(next.gamesPlayed).toBe(1); // el marcador sobrevive a la revancha
+  });
+
+  it('si todos piden revancha arranca sola; sin votos del resto no', async () => {
+    const { host, b, c, all } = await lobby(one());
+    await playOneGame(all, host);
+
+    for (const x of all) x.log.splice(0); // solo interesa lo posterior al podio
+    expect(await b.emit('game:rematch', { want: true })).toMatchObject({ ok: true });
+    const patch = await host.waitFor<{ players: RoomSnapshot['players'] }>(
+      'room:patch',
+      (p) => !!p.players?.find((x) => x.id === b.id)?.wantsRematch,
+    );
+    expect(patch.players.find((x) => x.id === c.id)?.wantsRematch).toBe(false);
+    expect(
+      host.log.some(
+        (e) => e.event === 'room:state' && (e.data as RoomSnapshot).phase === 'COUNTDOWN',
+      ),
+    ).toBe(false);
+
+    for (const x of all) x.log.splice(0);
+    await c.emit('game:rematch', { want: true });
+    await host.emit('game:rematch', { want: true });
+    const next = await host.waitPhase('COUNTDOWN');
+    expect(next.players.every((p) => !p.wantsRematch)).toBe(true);
+  });
+
+  it('el anfitrión puede volver a la sala; el resto no', async () => {
+    const { host, b, all } = await lobby(one());
+    await playOneGame(all, host);
+    expect(await b.emit('game:lobby')).toMatchObject({ ok: false, code: 'NOT_HOST' });
+    for (const x of all) x.log.splice(0);
+    expect((await host.emit('game:lobby')).ok).toBe(true);
+    const back = await host.waitPhase('LOBBY');
+    expect(back.players.every((p) => p.role === 'player')).toBe(true);
+  });
+
+  it('pedir revancha solo vale en la pantalla final', async () => {
+    const { b } = await lobby(one());
+    expect(await b.emit('game:rematch', { want: true })).toMatchObject({
+      ok: false,
+      code: 'INVALID_PHASE',
+    });
+  });
+
+  it('un silenciado no puede escribir ni reaccionar, y puede volver a hablar', async () => {
+    const { host, b, c } = await lobby(one());
+    expect(await b.emit('host:mute', { playerId: c.id, muted: true })).toMatchObject({
+      ok: false,
+      code: 'NOT_HOST',
+    });
+    expect(await host.emit('host:mute', { playerId: host.id, muted: true })).toMatchObject({
+      ok: false,
+      code: 'VALIDATION',
+    });
+    expect((await host.emit('host:mute', { playerId: c.id, muted: true })).ok).toBe(true);
+    expect(await c.emit('chat:send', { text: 'hola' })).toMatchObject({ ok: false, code: 'MUTED' });
+    expect(await c.emit('reaction:send', { emoji: '👏' })).toMatchObject({
+      ok: false,
+      code: 'MUTED',
+    });
+    // Sigue pudiendo ver: Beto escribe y Carla lo recibe.
+    expect((await b.emit('chat:send', { text: 'ey' })).ok).toBe(true);
+
+    expect((await host.emit('host:mute', { playerId: c.id, muted: false })).ok).toBe(true);
+    expect((await c.emit('chat:send', { text: 'ya puedo' })).ok).toBe(true);
+  });
+});

@@ -5,8 +5,10 @@ import {
   QrCode,
   LogOut,
   MessageCircle,
+  MessageCircleOff,
   Settings2,
   Shield,
+  Trophy,
   UserX,
 } from 'lucide-react';
 import { useState, lazy, Suspense } from 'react';
@@ -185,6 +187,16 @@ export default function Lobby() {
                     {p.id === snapshot.selfId && (
                       <span className="chip text-muted">{t('lobby.you')}</span>
                     )}
+                    {p.wins > 0 && (
+                      <span
+                        className="chip shrink-0 gap-1 text-warning"
+                        title={t('lobby.wins')}
+                        data-testid={`wins-${p.id}`}
+                      >
+                        <Trophy className="h-3 w-3" aria-hidden />
+                        <span aria-label={`${t('lobby.wins')}: ${p.wins}`}>{p.wins}</span>
+                      </span>
+                    )}
                   </p>
                   <p className={cn('text-xs', p.ready ? 'text-success' : 'text-muted')}>
                     {!p.connected
@@ -196,6 +208,30 @@ export default function Lobby() {
                 </div>
                 {isHost && p.id !== snapshot.selfId && (
                   <div className="flex gap-1">
+                    <button
+                      type="button"
+                      data-testid={`host-mute-${p.id}`}
+                      aria-pressed={p.muted}
+                      aria-label={
+                        p.muted
+                          ? t('lobby.unmute', { name: p.nickname })
+                          : t('lobby.mute', { name: p.nickname })
+                      }
+                      title={
+                        p.muted
+                          ? t('lobby.unmute', { name: p.nickname })
+                          : t('lobby.mute', { name: p.nickname })
+                      }
+                      onClick={() =>
+                        void call(emitAck('host:mute', { playerId: p.id, muted: !p.muted }))
+                      }
+                      className={cn(
+                        'rounded-xl p-2 hover:bg-border/40',
+                        p.muted ? 'text-warning' : 'text-muted',
+                      )}
+                    >
+                      <MessageCircleOff className="h-4 w-4" aria-hidden />
+                    </button>
                     <button
                       type="button"
                       data-testid={`host-transfer-${p.id}`}

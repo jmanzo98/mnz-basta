@@ -262,6 +262,10 @@ export class RoomManager {
       history: [],
       chat: [],
       kicked: [],
+      muted: [],
+      rematchVotes: [],
+      wins: {},
+      gamesPlayed: 0,
       createdAt: now,
     };
     await this.store.save(room);
@@ -449,6 +453,7 @@ export class RoomManager {
     room.totals = {};
     room.history = [];
     room.stoppedBy = null;
+    room.rematchVotes = [];
     room.phaseStartedAt = this.now();
     room.phaseEndsAt = null;
   }
@@ -486,7 +491,10 @@ export class RoomManager {
     });
   }
 
-  /** `game:start` sirve para iniciar (LOBBY), saltar resultados (ROUND_RESULTS) y revancha (GAME_OVER). */
+  /**
+   * `game:start` sirve para iniciar (LOBBY), saltar resultados (ROUND_RESULTS) y revancha
+   * inmediata (GAME_OVER: misma mesa y reglas, arranca otra partida sin pasar por la sala).
+   */
   async startGame(playerId: string): Promise<void> {
     await this.asPlayer(playerId, (room, p) => {
       this.requireHost(room, p);
@@ -497,7 +505,7 @@ export class RoomManager {
           this.clearPhaseTimers(room.code);
           return this.advanceAfterResults(room);
         case 'GAME_OVER':
-          return this.rematch(room);
+          return this.rematch(room, true);
         default:
           throw new GameError('INVALID_PHASE', 'No se puede iniciar ahora');
       }
@@ -540,11 +548,47 @@ export class RoomManager {
     });
   }
 
-  private rematch(room: RoomState): void {
+  /**
+   * Cierra la pantalla final. `immediate` arranca otra partida con los mismos jugadores
+   * (si quedan al menos 2 conectados); si no, vuelve a la sala de espera.
+   */
+  private rematch(room: RoomState, immediate: boolean): void {
     room.phase = transition(room.phase, 'REMATCH');
     this.resetGame(room);
     this.sys(room, 'rematch');
+    const connected = participants(room).filter((p) => p.connected).length;
+    if (immediate && connected >= 2) {
+      this.startNewGame(room);
+      return;
+    }
     this.publish(room);
+  }
+
+  /** Pantalla final: pide o retira la revancha. Si todos los conectados la piden, arranca sola. */
+  async wantRematch(playerId: string, want: boolean): Promise<void> {
+    await this.asPlayer(playerId, (room, p) => {
+      if (room.phase !== 'GAME_OVER') throw new GameError('INVALID_PHASE', 'La partida no terminó');
+      if (p.role !== 'player') throw new GameError('NOT_A_PLAYER', 'Eres espectador');
+      const votes = new Set(room.rematchVotes);
+      if (want) votes.add(p.id);
+      else votes.delete(p.id);
+      room.rematchVotes = [...votes];
+      const everyone = participants(room).filter((x) => x.connected);
+      if (everyone.length >= 2 && everyone.every((x) => votes.has(x.id))) {
+        this.rematch(room, true);
+        return;
+      }
+      this.patchPlayers(room);
+    });
+  }
+
+  /** Solo anfitrión: de la pantalla final a la sala de espera (para cambiar las reglas). */
+  async backToLobby(playerId: string): Promise<void> {
+    await this.asPlayer(playerId, (room, p) => {
+      this.requireHost(room, p);
+      if (room.phase !== 'GAME_OVER') throw new GameError('INVALID_PHASE', 'La partida no terminó');
+      this.rematch(room, false);
+    });
   }
 
   // ───────────────────────── flujo de ronda ─────────────────────────
@@ -877,6 +921,12 @@ export class RoomManager {
     room.phaseEndsAt = null;
     room.phaseStartedAt = this.now();
     const ranking = rankPlayers(room.totals);
+    room.rematchVotes = [];
+    if (room.history.length > 0) {
+      room.gamesPlayed += 1;
+      for (const r of ranking)
+        if (r.rank === 1) room.wins[r.playerId] = (room.wins[r.playerId] ?? 0) + 1;
+    }
     this.emitter.toRoom(room.code, 'game:over', { ranking, stats: computeStats(room.history) });
     this.publish(room);
     for (const r of ranking) {
@@ -890,6 +940,7 @@ export class RoomManager {
 
   async chat(playerId: string, text: string): Promise<void> {
     await this.asPlayer(playerId, (room, p) => {
+      if (room.muted.includes(playerId)) throw new GameError('MUTED', 'El anfitrión te silenció');
       const clean = room.settings.profanityFilter ? maskProfanity(text) : text;
       this.pushChat(room, {
         id: randomUUID(),
@@ -904,6 +955,7 @@ export class RoomManager {
 
   async reaction(playerId: string, emoji: ReactionEmoji): Promise<void> {
     await this.asPlayer(playerId, (room) => {
+      if (room.muted.includes(playerId)) throw new GameError('MUTED', 'El anfitrión te silenció');
       if (!REACTION_PHASES.has(room.phase)) {
         throw new GameError('INVALID_PHASE', 'Las reacciones no están disponibles ahora');
       }
@@ -922,6 +974,21 @@ export class RoomManager {
         message: 'Fuiste expulsado de la sala',
       });
       this.removePlayer(room, target, 'kick');
+    });
+  }
+
+  /** Solo anfitrión: silencia (o devuelve la voz a) un jugador. Sigue viendo el chat. */
+  async mute(playerId: string, targetId: string, muted: boolean): Promise<void> {
+    await this.asPlayer(playerId, (room, p) => {
+      this.requireHost(room, p);
+      if (targetId === playerId) throw new GameError('VALIDATION', 'No puedes silenciarte');
+      const target = room.players.find((x) => x.id === targetId && !x.left);
+      if (!target) throw new GameError('NOT_IN_ROOM', 'Ese jugador no está en la sala');
+      const has = room.muted.includes(targetId);
+      if (muted === has) return;
+      room.muted = muted ? [...room.muted, targetId] : room.muted.filter((id) => id !== targetId);
+      this.sys(room, muted ? 'muted' : 'unmuted', target.nickname);
+      this.patchPlayers(room);
     });
   }
 
@@ -975,6 +1042,11 @@ export class RoomManager {
   /** Reconstruye índices y temporizadores desde el store (p. ej. tras reiniciar con Redis). */
   async recover(): Promise<void> {
     for (const room of await this.store.list()) {
+      // Salas guardadas por una versión anterior no tienen los campos nuevos.
+      room.muted ??= [];
+      room.rematchVotes ??= [];
+      room.wins ??= {};
+      room.gamesPlayed ??= 0;
       this.codes.add(room.code);
       const now = this.now();
       for (const p of alivePlayers(room)) {

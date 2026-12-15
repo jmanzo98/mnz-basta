@@ -26,6 +26,9 @@ export function Chat() {
   const t = useT();
   const chat = useGame((s) => s.chat);
   const selfId = useGame((s) => s.snapshot?.selfId);
+  const muted = useGame(
+    (s) => !!s.snapshot?.players.find((p) => p.id === s.snapshot?.selfId)?.muted,
+  );
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -89,8 +92,9 @@ export function Chat() {
       <form onSubmit={submit} className="mt-3 flex items-end gap-2">
         <input
           data-testid="chat-input"
-          aria-label={t('chat.placeholder')}
-          placeholder={t('chat.placeholder')}
+          aria-label={muted ? t('chat.muted') : t('chat.placeholder')}
+          placeholder={muted ? t('chat.muted') : t('chat.placeholder')}
+          disabled={muted}
           value={text}
           maxLength={LIMITS.chatMax}
           onChange={(e) => setText(e.target.value)}
@@ -100,7 +104,7 @@ export function Chat() {
           type="submit"
           data-testid="chat-send"
           aria-label={t('chat.send')}
-          disabled={!text.trim()}
+          disabled={muted || !text.trim()}
           className="w-11 px-0"
         >
           <Send className="h-4 w-4" aria-hidden />
