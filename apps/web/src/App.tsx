@@ -27,17 +27,22 @@ export default function App() {
       </a>
       <ServerWake />
       <ConnectionBanner />
-      <Header />
-      <div id="main">
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/create" element={<Create />} />
-            <Route path="/design-system" element={<DesignSystem />} />
-            <Route path="/room/:code" element={<Room />} />
-            <Route path="*" element={<Home />} />
-          </Routes>
-        </Suspense>
+      <div className="flex min-h-dvh flex-col">
+        <Header />
+        <div id="main" className="flex-1">
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/create" element={<Create />} />
+              <Route path="/design-system" element={<DesignSystem />} />
+              <Route path="/room/:code" element={<Room />} />
+              <Route path="*" element={<Home />} />
+            </Routes>
+          </Suspense>
+        </div>
+        <footer className="px-4 pb-5 pt-2 text-center text-xs text-muted" data-testid="credit">
+          {t('footer.credit')} <span className="font-bold">MNZ Studio</span>
+        </footer>
       </div>
       <Toaster />
     </BrowserRouter>
